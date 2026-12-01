@@ -1,5 +1,6 @@
 /* Career OS — estado, renderização e interações.
-   O estado continua em localStorage["careerOS"] com o mesmo formato da versão anterior. */
+   O estado fica em localStorage["careerOS"]. Desde o roadmap v2 o checklist usa chaves estáveis
+   `${fase.id}:${índice}`; o progresso no formato antigo (`mês-índice`) é preservado em `legacyV1`. */
 (function () {
   'use strict';
 
@@ -18,7 +19,8 @@
   const iso = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const count = obj => Object.values(obj || {}).filter(Boolean).length;
-  const ck = (m, t) => `${m}-${t}`;
+  const ck = (m, t) => `${D.months[m].id}:${t}`;
+  const ROADMAP_VERSION = 2;
   const svg = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${D.icons[name] || ''}</svg>`;
   const CHECK_SVG = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 
@@ -26,11 +28,27 @@
      Estado
      ======================================================================= */
   const blank = () => ({ checks: {}, challengeChecks: {}, extraChecks: {}, english: {}, notes: {}, sentences: [], journal: [], activity: [] });
+  let migratedLegacy = false;
   function load() {
     try {
       const raw = JSON.parse(localStorage.getItem(KEY));
-      return raw && typeof raw === 'object' ? Object.assign(blank(), raw) : blank();
+      return migrate(raw && typeof raw === 'object' ? Object.assign(blank(), raw) : blank());
     } catch (e) { return blank(); }
+  }
+  /* O roadmap v1 indexava tarefas e desafios por posição; o v2 tem outras fases.
+     Em vez de atribuir o progresso antigo a tópicos errados, ele é guardado à parte. */
+  function migrate(s) {
+    if ((s.roadmapVersion || 1) >= ROADMAP_VERSION) return s;
+    const oldKeys = Object.keys(s.checks || {}).filter(k => /^\d+-\d+$/.test(k));
+    const oldCh = s.monthChallenges || {};
+    if (oldKeys.length || Object.keys(oldCh).length) {
+      s.legacyV1 = { checks: {}, monthChallenges: oldCh };
+      oldKeys.forEach(k => { s.legacyV1.checks[k] = s.checks[k]; delete s.checks[k]; });
+      s.monthChallenges = {};
+      migratedLegacy = oldKeys.some(k => s.legacyV1.checks[k]);
+    }
+    s.roadmapVersion = ROADMAP_VERSION;
+    return s;
   }
   let state = load();
   function persist() {
@@ -118,6 +136,7 @@
     const model = {
       total, done, progress, pct: Math.round(progress * 100), phases, active: activeMonth(),
       xp, lvl: levelFor(xp), streak: st, english, monthCh, phasesDone,
+      assessments: (state.assessments || []).length, checkup: lastCheckup(),
       nextIdx: phases.findIndex(p => !p.complete), skills,
       skillsAvg: skills.reduce((n, s) => n + s.ratio, 0) / skills.length
     };
@@ -258,18 +277,22 @@
           <div class="skill-pct"><span data-sk-pct>0</span><small>%</small></div>
         </div>
         <div class="bar"><span data-sk-bar></span></div>
-        <div class="skill-phases" data-sk-phases></div>
+        <div class="skill-foot"><div class="skill-phases" data-sk-phases></div><span class="sk-check" data-sk-check hidden></span></div>
       </article>`).join('');
   }
 
+  let phraseFilter = 'Todas';
   function buildEnglish() {
+    const tags = ['Todas', ...new Set(D.englishPhrases.map(p => p[2]))];
+    $('#phraseFilters').innerHTML = tags.map(t => `<button class="chip${t === phraseFilter ? ' active' : ''}" data-action="phrase-filter" data-tag="${esc(t)}" aria-pressed="${t === phraseFilter}">${esc(t)}</button>`).join('');
     $('#phrases').innerHTML = D.englishPhrases.map((p, i) => {
       const done = !!(state.phraseChecks && state.phraseChecks[i]);
+      const hidden = phraseFilter !== 'Todas' && p[2] !== phraseFilter;
       return `
-      <div class="flip${done ? ' practiced' : ''}" data-flip tabindex="0" role="button" aria-pressed="false" aria-label="Frase ${i + 1}: ${esc(p[0])}. Ative para ver a tradução.">
+      <div class="flip${done ? ' practiced' : ''}" data-flip data-tag="${esc(p[2])}"${hidden ? ' hidden' : ''} tabindex="0" role="button" aria-pressed="false" aria-label="Frase ${i + 1}: ${esc(p[0])}. Ative para ver a tradução.">
         <div class="flip-inner">
           <div class="face front card">
-            <span class="face-kicker"><span>EN · ${pad(i + 1)}</span><span class="face-done">${svg('check')}</span></span>
+            <span class="face-kicker"><span>EN · ${pad(i + 1)} · ${esc(p[2])}</span><span class="face-done">${svg('check')}</span></span>
             <p class="phrase-en">${esc(p[0])}</p>
             <div class="face-foot">
               <button class="icon-btn speak-btn" data-action="speak" data-text="${esc(p[0])}" aria-label="Ouvir pronúncia">${svg('volume')}</button>
@@ -477,7 +500,7 @@
       setText(card.querySelector('[data-phase-tag]'), p.complete ? '✓ Concluída' : `${p.done}/${p.total}`);
       setW(card.querySelector('[data-phase-bar]'), p.ratio);
       const chl = card.querySelector('[data-ch-label]');
-      if (chl) chl.hidden = !(state.monthChallenges && state.monthChallenges[i]);
+      if (chl) chl.hidden = !(state.monthChallenges && state.monthChallenges[D.months[i].id]);
       const chip = $(`.rail-chip[data-i="${i}"]`);
       chip.classList.toggle('is-complete', p.complete);
       chip.classList.toggle('is-current', i === M.active);
@@ -505,11 +528,20 @@
       const ph = card.querySelector('[data-sk-phases]');
       const html = s.phases.map(p => `<span>Fase ${p}</span>`).join('');
       if (ph.innerHTML !== html) ph.innerHTML = html;
+      const chk = card.querySelector('[data-sk-check]');
+      const r = M.checkup && s.skills.map(k => M.checkup.byArea[k]).find(Boolean);
+      chk.hidden = !r;
+      if (r) {
+        chk.className = 'sk-check ' + (r.ok === r.n ? 'ok' : r.ok ? 'mid' : 'bad');
+        chk.innerHTML = `${svg(r.ok === r.n ? 'check' : 'target')}Check-up ${r.ok}/${r.n}`;
+      }
     });
+    renderCheckup(M);
   }
 
   function renderEnglish(M) {
     FX.countUp($('#phrasesDone'), count(state.phraseChecks));
+    setText('#phrasesTotal', '/' + D.englishPhrases.length);
     FX.countUp($('#englishXP'), M.english * 15);
   }
 
@@ -678,7 +710,7 @@
 
   function openChallenge(i) {
     const m = D.months[i];
-    const done = !!(state.monthChallenges && state.monthChallenges[i]);
+    const done = !!(state.monthChallenges && state.monthChallenges[m.id]);
     openModal(`
       <div class="eyebrow"><span class="eyebrow-dot"></span>Monthly challenge · ${esc(m.month)}</div>
       <h2 class="modal-title" id="modalTitle">${esc(m.title)}</h2>
@@ -722,6 +754,7 @@
       { group: 'Ações', label: timer.running ? 'Pausar Pomodoro' : 'Iniciar Pomodoro', icon: 'timer', run: () => { showView('daily'); toggleTimer(); } },
       { group: 'Ações', label: 'Registrar prática de inglês', icon: 'check', run: englishCheckin },
       { group: 'Ações', label: 'Abrir desafio do mês atual', icon: 'zap', run: () => openChallenge(activeMonth()) },
+      { group: 'Ações', label: 'Fazer check-up técnico', icon: 'target', run: () => { showView('skills'); setTimeout(startQuiz, 250); } },
       { group: 'Ações', label: 'Escrever no diário', icon: 'pen', run: () => { showView('achievements'); setTimeout(() => { const j = $('#journal'); j.scrollIntoView({ behavior: 'smooth', block: 'center' }); j.focus({ preventScroll: true }); }, 200); } },
       ...D.months.map((m, i) => ({ group: 'Fases', label: `Fase ${m.phase} · ${m.title}`, hint: m.month, icon: 'flag', run: () => openPhase(i) }))
     ];
@@ -734,8 +767,8 @@
     p.hidden = false;
     $('#paletteInput').value = '';
     renderPalette();
+    $('#paletteInput').focus();
     requestAnimationFrame(() => p.classList.add('show'));
-    setTimeout(() => $('#paletteInput').focus(), 30);
   }
   function closePalette() {
     const p = $('#palette');
@@ -846,6 +879,147 @@
   }
 
   /* =======================================================================
+     Check-up técnico (nivelamento)
+     ======================================================================= */
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const fmtQ = s => esc(s).replace(/`([^`]+)`/g, '<code>$1</code>');
+  const groupOf = area => D.skillGroups.find(g => g.skills.includes(area));
+  const areaOrder = area => D.skillGroups.findIndex(g => g.skills.includes(area));
+  let quiz = null;
+
+  function lastCheckup() {
+    const list = state.assessments || [];
+    const a = list[list.length - 1];
+    if (!a) return null;
+    const byArea = {};
+    a.results.forEach(r => {
+      const b = byArea[r.area] = byArea[r.area] || { ok: 0, n: 0, idk: 0 };
+      b.n++;
+      if (r.r === 'ok') b.ok++;
+      if (r.r === 'idk') b.idk++;
+    });
+    const ok = a.results.filter(r => r.r === 'ok').length;
+    const best = Math.max(...list.map(x => x.results.filter(r => r.r === 'ok').length / x.results.length));
+    return { date: a.date, ok, total: a.results.length, byArea, count: list.length, best };
+  }
+
+  function startQuiz() {
+    const byArea = {};
+    D.quiz.forEach((q, i) => { (byArea[q.area] = byArea[q.area] || []).push(i); });
+    const picks = [];
+    Object.keys(byArea).forEach(area => shuffle(byArea[area].slice()).slice(0, area === 'Rust' ? 2 : 1).forEach(i => picks.push(i)));
+    picks.sort((a, b) => areaOrder(D.quiz[a].area) - areaOrder(D.quiz[b].area));
+    quiz = { items: picks.map(id => ({ id, order: shuffle(D.quiz[id].options.map((_, k) => k)) })), idx: 0, answers: [], saved: false };
+    openModal('');
+    renderQuiz();
+  }
+
+  function renderQuiz() {
+    if (!quiz) return;
+    const root = $('#modalContent');
+    if (quiz.idx >= quiz.items.length) { renderQuizResult(); return; }
+    const it = quiz.items[quiz.idx];
+    const q = D.quiz[it.id];
+    const ans = quiz.answers[quiz.idx];
+    const g = groupOf(q.area);
+    const optCls = oi => !ans ? '' : oi === q.correct ? ' correct' : oi === ans.o ? ' wrong' : ' dim';
+    const opts = it.order.map((oi, k) =>
+      `<button class="quiz-opt${optCls(oi)}" data-action="quiz-answer" data-o="${oi}"${ans ? ' disabled' : ''}><span class="quiz-key">${'ABC'[k]}</span><span>${fmtQ(q.options[oi])}</span></button>`).join('') +
+      `<button class="quiz-opt quiz-idk${ans && ans.o === -1 ? ' chosen' : ans ? ' dim' : ''}" data-action="quiz-answer" data-o="-1"${ans ? ' disabled' : ''}><span class="quiz-key">?</span><span>Não sei</span></button>`;
+    const fb = !ans ? '' : `
+      <div class="quiz-feedback ${ans.ok ? 'ok' : ans.o === -1 ? 'idk' : 'bad'}">
+        <b>${ans.ok ? 'Correto!' : ans.o === -1 ? 'Tudo bem não saber — agora você sabe:' : 'Não foi dessa vez.'}</b>
+        <p>${fmtQ(q.explain)}</p>
+      </div>
+      <div class="modal-actions"><button class="btn btn-primary" data-action="quiz-next" data-autofocus>${quiz.idx + 1 < quiz.items.length ? 'Próxima' : 'Ver resultado'}${svg('arrowR')}</button></div>`;
+    root.innerHTML = `
+      <div class="quiz" style="--accent:${g ? g.color : '#5ef0ff'}">
+        <div class="quiz-top"><span class="eyebrow"><span class="eyebrow-dot"></span>Check-up · ${esc(g ? g.label : q.area)}</span><span class="quiz-count">${quiz.idx + 1}/${quiz.items.length}</span></div>
+        <div class="bar bar-thin quiz-bar"><span style="width:${((quiz.idx + (ans ? 1 : 0)) / quiz.items.length * 100).toFixed(1)}%"></span></div>
+        <h2 class="quiz-q" id="modalTitle">${fmtQ(q.q)}</h2>
+        <div class="quiz-options" role="group" aria-label="Alternativas">${opts}</div>
+        ${fb}
+      </div>`;
+    const f = root.querySelector(ans ? '[data-action="quiz-next"]' : '.quiz-opt');
+    if (f) f.focus({ preventScroll: true });
+    const panel = $('#modal .modal-panel');
+    if (!ans) panel.scrollTop = 0;
+    else root.querySelector('.modal-actions').scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+  }
+
+  function answerQuiz(o) {
+    if (!quiz || quiz.answers[quiz.idx]) return;
+    const q = D.quiz[quiz.items[quiz.idx].id];
+    const ok = o === q.correct;
+    quiz.answers[quiz.idx] = { o, ok };
+    renderQuiz();
+    if (ok) FX.burstFrom($('.quiz-opt.correct'), { count: 14, power: 5 });
+  }
+
+  function renderQuizResult() {
+    const results = quiz.items.map((it, i) => ({ q: it.id, area: D.quiz[it.id].area, r: quiz.answers[i].ok ? 'ok' : quiz.answers[i].o === -1 ? 'idk' : 'wrong' }));
+    if (!quiz.saved) {
+      quiz.saved = true;
+      state.assessments = state.assessments || [];
+      state.assessments.push({ date: iso(), results });
+      logActivity();
+      persist();
+      refresh();
+    }
+    const ok = results.filter(r => r.r === 'ok').length;
+    const byArea = {};
+    results.forEach(r => { const b = byArea[r.area] = byArea[r.area] || { ok: 0, n: 0 }; b.n++; if (r.r === 'ok') b.ok++; });
+    const areas = Object.keys(byArea).sort((a, b) => areaOrder(a) - areaOrder(b));
+    const weak = areas.filter(a => byArea[a].ok < byArea[a].n);
+    const recs = weak.flatMap(a => D.months.map((m, i) => ({ m, i })).filter(x => x.m.skill === a));
+    const prevList = state.assessments.slice(0, -1);
+    const prev = prevList[prevList.length - 1];
+    const prevOk = prev ? prev.results.filter(r => r.r === 'ok').length : null;
+    const verdict = ok >= 9 ? 'Excelente domínio.' : ok >= 7 ? 'Base sólida — ajuste os pontos fracos.' : ok >= 4 ? 'Bom ponto de partida: o roadmap cobre as lacunas.' : 'Lacunas claras — ótimo, agora você sabe por onde começar.';
+    $('#modalContent').innerHTML = `
+      <div class="quiz quiz-result">
+        <div class="eyebrow"><span class="eyebrow-dot"></span>Resultado do check-up</div>
+        <div class="result-head">
+          <div class="score-ring big"><svg viewBox="0 0 80 80" aria-hidden="true"><circle class="ring-track" cx="40" cy="40" r="34"/><circle class="ring-fill" id="quizRing" cx="40" cy="40" r="34" stroke="url(#gradCV)"/></svg><b>${ok}<small>/${results.length}</small></b></div>
+          <div><h2 class="modal-title" id="modalTitle">${verdict}</h2><p class="modal-lede">${prevOk == null ? 'Este é o seu primeiro check-up registrado — refaça ao fim de cada fase para medir a evolução.' : `No check-up anterior (${prev.date.split('-').reverse().join('/')}) foram ${prevOk}/${prev.results.length}.`}</p></div>
+        </div>
+        <div class="checkup-areas">${areas.map(a => { const g = groupOf(a); const b = byArea[a]; return `<span class="area-chip ${b.ok === b.n ? 'ok' : b.ok ? 'mid' : 'bad'}" style="--accent:${g.color}">${svg(g.icon)}${esc(g.label)}<b>${b.ok}/${b.n}</b></span>`; }).join('')}</div>
+        ${recs.length ? `<div class="mini-title quiz-recs-title">Para revisar no roadmap</div><div class="quiz-recs">${recs.map(x => `<button class="rec" data-action="goto-phase" data-i="${x.i}"><span>Fase ${x.m.phase}</span>${esc(x.m.title)}${svg('arrowUR')}</button>`).join('')}</div>` : ''}
+        <div class="modal-actions"><button class="btn btn-ghost" data-action="quiz-start">Refazer</button><button class="btn btn-primary" data-action="close-modal" data-autofocus>Concluir</button></div>
+      </div>`;
+    $('#modal .modal-panel').scrollTop = 0;
+    requestAnimationFrame(() => setRing($('#quizRing'), ok / results.length));
+    if (ok >= 7) FX.celebrate(ok >= 9 ? 1.4 : 1);
+    quiz = null;
+  }
+
+  function renderCheckup(M) {
+    const el = $('#checkupResult');
+    if (!el) return;
+    const c = M.checkup;
+    setText('#checkupBtnLabel', c ? 'Refazer check-up' : 'Fazer check-up');
+    let html;
+    if (!c) {
+      html = `<div class="checkup-empty">${svg('target')}<b>Nenhum check-up ainda</b><span>Seu primeiro resultado aparece aqui, com o desempenho por área.</span></div>`;
+    } else {
+      const hist = (state.assessments || []).slice(-10);
+      html = `
+        <div class="checkup-score">
+          <div class="score-ring"><svg viewBox="0 0 80 80" aria-hidden="true"><circle class="ring-track" cx="40" cy="40" r="34"/><circle class="ring-fill" data-ring-checkup cx="40" cy="40" r="34" stroke="url(#gradCV)"/></svg><b>${c.ok}<small>/${c.total}</small></b></div>
+          <div><span class="stat-label">Último check-up</span><strong>${c.date.split('-').reverse().join('/')}</strong><small>${c.count} ${c.count === 1 ? 'check-up' : 'check-ups'} · melhor: ${Math.round(c.best * 100)}%</small></div>
+          <div class="checkup-history" aria-label="Histórico de resultados">${hist.map(h => { const k = h.results.filter(r => r.r === 'ok').length; return `<i style="height:${Math.max(8, k / h.results.length * 100)}%" title="${h.date.split('-').reverse().join('/')}: ${k}/${h.results.length}"></i>`; }).join('')}</div>
+        </div>
+        <div class="checkup-areas">${Object.keys(c.byArea).sort((a, b) => areaOrder(a) - areaOrder(b)).map(a => { const g = groupOf(a); const b = c.byArea[a]; return `<span class="area-chip ${b.ok === b.n ? 'ok' : b.ok ? 'mid' : 'bad'}" style="--accent:${g.color}">${svg(g.icon)}${esc(g.label)}<b>${b.ok}/${b.n}</b></span>`; }).join('')}</div>`;
+    }
+    if (el._html !== html) {
+      el.innerHTML = html;
+      el._html = html;
+      const ring = el.querySelector('[data-ring-checkup]');
+      if (ring) setRing(ring, c.ok / c.total);
+    }
+  }
+
+  /* =======================================================================
      Ações
      ======================================================================= */
   function englishCheckin() {
@@ -904,7 +1078,7 @@
   const ACTIONS = {
     'palette': openPalette,
     'close-palette': closePalette,
-    'close-modal': closeModal,
+    'close-modal': () => { quiz = null; closeModal(); },
     'toggle-phase': el => { const card = el.closest('.phase'); setPhaseOpen(card, !card.classList.contains('open')); },
     'goto-phase': el => { closeModal(); openPhase(+el.dataset.i); },
     'challenge': el => openChallenge(+el.dataset.i),
@@ -915,7 +1089,15 @@
     'english-checkin': englishCheckin,
     'save-sentence': saveSentence,
     'save-journal': saveJournal,
-    'speak': speak
+    'speak': speak,
+    'quiz-start': startQuiz,
+    'quiz-answer': el => answerQuiz(+el.dataset.o),
+    'quiz-next': () => { if (quiz) { quiz.idx++; renderQuiz(); } },
+    'phrase-filter': el => {
+      phraseFilter = el.dataset.tag;
+      $$('#phraseFilters .chip').forEach(c => { const on = c.dataset.tag === phraseFilter; c.classList.toggle('active', on); c.setAttribute('aria-pressed', String(on)); });
+      $$('#phrases .flip').forEach(f => { f.hidden = phraseFilter !== 'Todas' && f.dataset.tag !== phraseFilter; });
+    }
   };
 
   const XP_BY_KIND = { road: 20, today: 10, challenge: 50, extra: 30, english: 15, monthChallenge: 50 };
@@ -952,7 +1134,7 @@
       }
       case 'monthChallenge':
         state.monthChallenges = state.monthChallenges || {};
-        state.monthChallenges[i] = on;
+        state.monthChallenges[D.months[i].id] = on;
         break;
       default: return;
     }
@@ -1002,7 +1184,13 @@
     document.addEventListener('keydown', e => {
       const typing = e.target instanceof Element && e.target.matches('input, textarea');
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#palette').hidden ? openPalette() : closePalette(); return; }
-      if (e.key === 'Escape') { if (!$('#palette').hidden) closePalette(); else closeModal(); return; }
+      if (e.key === 'Escape') { if (!$('#palette').hidden) closePalette(); else { quiz = null; closeModal(); } return; }
+      if (quiz && !$('#modal').hidden && !typing) {
+        const k = e.key.toLowerCase();
+        const pos = { a: 0, b: 1, c: 2, '1': 0, '2': 1, '3': 2 }[k];
+        if (pos != null && !quiz.answers[quiz.idx]) { e.preventDefault(); answerQuiz(quiz.items[quiz.idx].order[pos]); return; }
+        if ((k === '?' || k === '4' || k === 'd') && !quiz.answers[quiz.idx]) { e.preventDefault(); answerQuiz(-1); return; }
+      }
       if (!$('#palette').hidden) {
         if (e.key === 'ArrowDown') { e.preventDefault(); movePalette(1); }
         else if (e.key === 'ArrowUp') { e.preventDefault(); movePalette(-1); }
@@ -1090,6 +1278,10 @@
     setMode('focus');
     showView(parseHash(), { initial: true });
     boot();
+    if (migratedLegacy) {
+      persist();
+      setTimeout(() => toast('Roadmap atualizado', 'As fases mudaram; seu checklist antigo foi guardado à parte.', { icon: 'map', color: '#9d7bff', duration: 6000 }), 1600);
+    }
   }
 
   init();

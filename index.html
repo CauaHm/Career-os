@@ -23,6 +23,7 @@
 </script>
 </head>
 <body>
+<svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false"><defs><linearGradient id="gradCV" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ef0ff"/><stop offset="1" stop-color="#9d7bff"/></linearGradient></defs></svg>
 <noscript><div class="noscript">O Career OS precisa de JavaScript habilitado para funcionar.</div></noscript>
 
 <!-- Boot -->
@@ -335,7 +336,7 @@
           <div>
             <div class="eyebrow"><span class="eyebrow-dot"></span>Skill matrix</div>
             <h1 id="h-skills" class="display split">Mapa de <em>habilidades.</em></h1>
-            <p class="lede">Seu nível é calculado a partir dos checklists do roadmap.</p>
+            <p class="lede">As colunas vêm dos checklists do roadmap; o check-up técnico mede o que você já sabe em cada área.</p>
           </div>
         </div>
 
@@ -347,6 +348,16 @@
               <div class="hud-hint"><i data-icon="move"></i>Arraste para girar · passe o cursor numa coluna</div>
             </div>
           </div>
+        </article>
+
+        <article class="card checkup-card reveal" id="checkupCard">
+          <div class="checkup-intro">
+            <div class="eyebrow"><span class="eyebrow-dot"></span>Check-up técnico</div>
+            <h3>Meça seu nível por área</h3>
+            <p>10 perguntas de múltipla escolha, cerca de 3 minutos. Cada resposta vem com explicação e o resultado aponta quais fases do roadmap revisar. Refaça ao fim de cada fase para ver sua evolução.</p>
+            <button class="btn btn-primary magnetic" data-action="quiz-start"><i data-icon="target"></i><span id="checkupBtnLabel">Fazer check-up</span></button>
+          </div>
+          <div class="checkup-result" id="checkupResult"></div>
         </article>
 
         <div class="skill-grid reveal" id="skillGrid"></div>
@@ -370,7 +381,7 @@
 
         <div class="stats-row reveal">
           <div class="card mini-stat"><span class="stat-label">Nível atual</span><b>A1 → A2</b><small>construindo a base</small></div>
-          <div class="card mini-stat"><span class="stat-label">Frases praticadas</span><b><span data-count id="phrasesDone">0</span><small>/12</small></b><small>cards marcados</small></div>
+          <div class="card mini-stat"><span class="stat-label">Frases praticadas</span><b><span data-count id="phrasesDone">0</span><small id="phrasesTotal">/22</small></b><small>cards marcados</small></div>
           <div class="card mini-stat"><span class="stat-label">Prática</span><b><span data-count id="englishXP">0</span><small>XP</small></b><small>check-ins de inglês</small></div>
           <div class="card mini-stat"><span class="stat-label">Objetivo</span><b>Daily</b><small>10–20 min por sessão</small></div>
         </div>
@@ -380,6 +391,7 @@
             <div class="section-head">
               <div><h3>Frases da sua área</h3><p>Leia em voz alta e tente traduzir antes de virar o card.</p></div>
             </div>
+            <div class="chips" id="phraseFilters" role="group" aria-label="Filtrar frases por contexto"></div>
             <div class="flip-grid" id="phrases"></div>
           </div>
           <aside class="card english-side reveal">

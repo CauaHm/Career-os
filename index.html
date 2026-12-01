@@ -2,234 +2,480 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#080b14">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#05060b">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Career OS — dashboard de evolução profissional: roadmap de 13 fases, missão diária, Pomodoro, English lab e conquistas.">
 <title>Career OS — Evolução Profissional</title>
-<style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
-:root{--bg:#080b14;--panel:#111725;--panel2:#151d2d;--line:rgba(140,170,220,.13);--text:#e9f0ff;--muted:#8290aa;--cyan:#57e4ff;--violet:#a78bfa;--green:#5cf2b0;--orange:#ffb86b;--pink:#ff75bd;--radius:20px;--shadow:0 22px 70px rgba(0,0,0,.32)}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
-body:before{content:"";position:fixed;inset:0;z-index:-2;background:radial-gradient(ellipse at 8% 0%,rgba(48,110,150,.19),transparent 40%),radial-gradient(ellipse at 85% 15%,rgba(112,70,170,.15),transparent 38%),linear-gradient(180deg,#080b14,#0a0e18 70%,#080b14)}
-.grid-bg{position:fixed;inset:0;pointer-events:none;z-index:-1;opacity:.18;background-image:linear-gradient(rgba(100,170,220,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(100,170,220,.12) 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(to bottom,black,transparent 92%)}
-header{height:76px;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,4vw,54px);border-bottom:1px solid var(--line);background:rgba(8,11,20,.68);backdrop-filter:blur(18px);position:sticky;top:0;z-index:20}
-.brand{display:flex;align-items:center;gap:12px;font-family:"Space Grotesk";font-weight:700;letter-spacing:.4px}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--cyan),var(--violet));display:grid;place-items:center;color:#07111c;font-size:18px;box-shadow:0 0 28px rgba(87,228,255,.22)}
-.brand small{display:block;font-family:Inter;font-size:10px;color:var(--muted);font-weight:600;letter-spacing:2px;margin-top:2px}
-.top-right{display:flex;align-items:center;gap:12px}.date-chip,.pill{border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:12px;color:var(--muted);background:rgba(255,255,255,.025)}.avatar{height:34px;width:34px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(87,228,255,.35);color:var(--cyan);font-weight:700;background:rgba(87,228,255,.08)}
-.layout{max-width:1440px;margin:auto;display:grid;grid-template-columns:238px minmax(0,1fr);gap:26px;padding:26px clamp(14px,3vw,38px) 70px}
-aside{position:sticky;top:98px;height:calc(100vh - 118px);display:flex;flex-direction:column;gap:8px}
-.nav-label{font-size:10px;color:#526078;letter-spacing:2px;font-weight:700;padding:16px 12px 8px}
-.nav{width:100%;border:0;background:transparent;color:var(--muted);padding:12px 14px;text-align:left;border-radius:12px;display:flex;align-items:center;gap:12px;font:600 13px Inter;cursor:pointer;transition:.2s}
-.nav:hover,.nav.active{background:rgba(87,228,255,.07);color:var(--text)}.nav.active{box-shadow:inset 2px 0 var(--cyan)}.nav .ico{width:20px;text-align:center;font-size:17px}
-.side-progress{margin-top:auto;padding:17px;background:linear-gradient(145deg,rgba(87,228,255,.07),rgba(167,139,250,.07));border:1px solid var(--line);border-radius:18px}
-.side-progress h4{margin:0 0 10px;font-size:12px}.side-progress p{margin:8px 0;color:var(--muted);font-size:11px}
-main{min-width:0}.view{display:none;animation:fade .35s ease}.view.active{display:block}@keyframes fade{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
-.eyebrow{color:var(--cyan);font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:11px}
-h1{font:700 clamp(27px,4vw,40px) "Space Grotesk";letter-spacing:-1.3px;margin:0}h2{font:700 22px "Space Grotesk";margin:0}h3{font:700 16px "Space Grotesk";margin:0}p{line-height:1.6}
-.headline{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin:6px 0 24px}.head-copy p{color:var(--muted);margin:9px 0 0;font-size:14px}.btn{border:1px solid rgba(87,228,255,.3);background:rgba(87,228,255,.09);color:var(--cyan);border-radius:12px;padding:11px 14px;font-weight:700;font-size:12px;cursor:pointer;transition:.2s}.btn:hover{transform:translateY(-2px);background:rgba(87,228,255,.15)}.btn.secondary{border-color:var(--line);color:var(--text);background:rgba(255,255,255,.03)}.btn.small{padding:8px 11px;font-size:11px}
-.hero{position:relative;overflow:hidden;border:1px solid rgba(87,228,255,.2);border-radius:24px;padding:27px;background:linear-gradient(110deg,rgba(17,28,46,.95),rgba(22,19,44,.85));box-shadow:var(--shadow);transform-style:preserve-3d;transition:transform .16s ease;margin-bottom:20px}
-.hero:after{content:"";position:absolute;width:290px;height:290px;border-radius:50%;border:1px solid rgba(87,228,255,.12);right:-90px;top:-120px;box-shadow:0 0 0 30px rgba(87,228,255,.025),0 0 0 70px rgba(167,139,250,.025}
-.hero-inner{display:flex;justify-content:space-between;align-items:center;gap:24px;position:relative;z-index:1;transform:translateZ(20px)}
-.hero h2{font-size:25px;max-width:630px}.hero p{color:#a8b6ce;font-size:13px;max-width:620px;margin:10px 0 17px}
-hero .btn{margin-top:8px}
-hero-stats{display:flex}
-.orb{width:130px;height:130px;flex:0 0 130px;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(var(--cyan) var(--progress,0%),rgba(255,255,255,.06) 0);box-shadow:0 0 30px rgba(87,228,255,.14);animation:float 5s ease-in-out infinite}
-.orb:before{content:"";position:absolute;inset:8px;border-radius:50%;background:#111727;border:1px solid rgba(87,228,255,.15)}.orb-content{position:relative;text-align:center}.orb strong{font:700 27px "Space Grotesk"}.orb span{display:block;color:var(--muted);font-size:10px;margin-top:2px}
-@keyframes float{50%{transform:translateY(-6px)}}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:20px}.stat{padding:17px;border:1px solid var(--line);border-radius:17px;background:rgba(17,23,37,.75);position:relative;overflow:hidden}.stat:after{content:"";position:absolute;width:70px;height:70px;border-radius:50%;background:var(--glow,rgba(87,228,255,.07));right:-25px;top:-25px}.stat-label{font-size:11px;color:var(--muted)}.stat-num{font:700 25px "Space Grotesk";margin:8px 0 3px}.stat-note{font-size:10px;color:#68758e}
-.grid2{display:grid;grid-template-columns:1.25fr .75fr;gap:16px}.panel{background:rgba(17,23,37,.75);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.13)}.panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px;gap:10px}.panel-head p{font-size:11px;color:var(--muted);margin:5px 0 0}
-.today-card{border:1px solid rgba(87,228,255,.18);background:linear-gradient(145deg,rgba(87,228,255,.055),rgba(167,139,250,.04));border-radius:16px;padding:17px}.today-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.today-card h3{margin:8px 0}.today-card p{font-size:12px;color:var(--muted);margin:7px 0 12px}.task-check{display:flex;gap:11px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line);font-size:12px;color:#c3cee2}.task-check:last-child{border:0}.check{appearance:none;width:18px;height:18px;border:1px solid #53637e;border-radius:6px;background:transparent;flex:0 0 18px;margin:0;cursor:pointer;position:relative}.check:checked{background:var(--cyan);border-color:var(--cyan)}.check:checked:after{content:"✓";color:#07111c;font-size:12px;font-weight:900;position:absolute;inset:0;display:grid;place-items:center}.task-check.done span{text-decoration:line-through;color:#65728a}
-.progressline{height:6px;background:rgba(255,255,255,.06);border-radius:999px;overflow:hidden}.progressline span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--cyan),var(--violet));border-radius:999px;transition:width .5s}
-.mini-list{display:flex;flex-direction:column;gap:12px}.mini-row{display:flex;align-items:center;gap:11px}.mini-icon{height:35px;width:35px;border-radius:11px;background:rgba(167,139,250,.1);display:grid;place-items:center}.mini-row div:last-child{flex:1}.mini-row strong{font-size:12px}.mini-row small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
-.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:14px}.day{border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;color:var(--muted);font-size:10px}.day b{display:block;font-size:12px;color:var(--text);margin-bottom:5px}.day.today{border-color:rgba(87,228,255,.5);background:rgba(87,228,255,.07)}.day.done{background:rgba(92,242,176,.08);border-color:rgba(92,242,176,.3);color:var(--green)}
-.section-title{margin:27px 0 14px;display:flex;align-items:center;justify-content:space-between}.section-title p{font-size:12px;color:var(--muted);margin:5px 0}
-.roadmap{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}.month-card{background:rgba(17,23,37,.78);border:1px solid var(--line);border-radius:18px;padding:18px;transition:.25s;transform-style:preserve-3d;position:relative;overflow:hidden}.month-card:hover{border-color:rgba(87,228,255,.26);transform:translateY(-3px)}.month-card.completed{border-color:rgba(92,242,176,.28)}.month-card.current{border-color:rgba(87,228,255,.35);box-shadow:0 0 30px rgba(87,228,255,.04)}
-.month-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.month-number{font-size:10px;letter-spacing:1.5px;color:var(--cyan);font-weight:700}.month-card h3{margin:6px 0}.month-card .desc{font-size:11px;color:var(--muted);margin:0 0 13px}.tag{font-size:9px;border:1px solid var(--line);padding:5px 8px;border-radius:99px;color:var(--muted);white-space:nowrap}.month-items{display:flex;flex-direction:column;gap:9px;margin:13px 0}.month-items .task-check{font-size:11px;padding:6px 0;border:0}.month-foot{display:flex;align-items:center;justify-content:space-between;margin-top:12px;color:var(--muted);font-size:10px}
-.challenge{padding:17px;border:1px solid rgba(255,184,107,.2);border-radius:16px;background:linear-gradient(145deg,rgba(255,184,107,.06),rgba(255,117,189,.03));margin-top:12px}.challenge h3{color:var(--orange)}.challenge p{font-size:12px;color:var(--muted);margin:8px 0}.challenge .task-check{border:0;padding:5px 0}
-.daily-layout{display:grid;grid-template-columns:1fr .8fr;gap:16px}.daily-big{padding:24px;border:1px solid rgba(87,228,255,.2);border-radius:22px;background:linear-gradient(145deg,rgba(87,228,255,.06),rgba(167,139,250,.06))}.daily-big .day-num{font:700 48px "Space Grotesk";color:var(--cyan)}.daily-big h2{margin:5px 0 10px}.daily-big p{color:var(--muted);font-size:13px}.focus-timer{text-align:center;padding:25px 18px}.timer{font:700 50px "Space Grotesk";letter-spacing:2px;margin:15px 0}.timer-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
-.skill-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:13px}.skill{padding:17px;border:1px solid var(--line);border-radius:17px;background:rgba(17,23,37,.72)}.skill-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:12px}.skill-top span{color:var(--muted);font-size:10px}.skill .progressline{height:5px}
-.english-panel{display:grid;grid-template-columns:1fr 1fr;gap:15px}.phrase{font-size:13px;padding:13px;border:1px solid var(--line);border-radius:12px;margin-bottom:9px}.phrase strong{display:block;color:var(--cyan);margin-bottom:5px}.phrase small{color:var(--muted)}
-.badges{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.badge-card{border:1px solid var(--line);background:rgba(17,23,37,.7);border-radius:16px;padding:15px;text-align:center;opacity:.42;filter:grayscale(1)}.badge-card.unlocked{opacity:1;filter:none;border-color:rgba(87,228,255,.22);background:rgba(87,228,255,.04)}.badge-icon{font-size:27px;margin-bottom:8px}.badge-card strong{display:block;font-size:11px}.badge-card small{color:var(--muted);font-size:10px}
-textarea,input[type=text]{width:100%;background:#0b111d;border:1px solid var(--line);color:var(--text);padding:12px;border-radius:12px;font:12px Inter;outline:none}textarea:focus,input:focus{border-color:rgba(87,228,255,.4)}textarea{min-height:100px;resize:vertical}
-.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.62);backdrop-filter:blur(8px);display:none;place-items:center;z-index:50;padding:18px}.modal-backdrop.show{display:grid}.modal{width:min(560px,100%);max-height:85vh;overflow:auto;background:#111827;border:1px solid rgba(87,228,255,.2);border-radius:22px;padding:22px;box-shadow:var(--shadow)}.modal-close{float:right;background:transparent;color:var(--muted);border:0;font-size:22px;cursor:pointer}
-.toast{position:fixed;bottom:24px;right:24px;background:#152033;border:1px solid rgba(87,228,255,.28);color:var(--text);padding:13px 16px;border-radius:13px;font-size:12px;box-shadow:var(--shadow);opacity:0;transform:translateY(15px);transition:.3s;z-index:70}.toast.show{opacity:1;transform:translateY(0)}
-.mobile-menu{display:none}.footer{text-align:center;color:#536079;font-size:10px;padding:25px}
-@media(max-width:1000px){.layout{grid-template-columns:1fr}.sidebar{position:fixed;left:0;bottom:0;top:auto;height:auto;width:100%;z-index:40;flex-direction:row;background:rgba(8,11,20,.95);backdrop-filter:blur(18px);border-top:1px solid var(--line);padding:8px;justify-content:space-around}.sidebar .nav-label,.side-progress{display:none}.nav{flex-direction:column;gap:3px;padding:7px 6px;font-size:9px;width:auto;min-width:54px}.nav .ico{font-size:18px}.layout{padding-bottom:100px}.stats{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:680px){header{height:64px}.date-chip{display:none}.layout{padding:18px 13px 95px}.headline{align-items:flex-start;flex-direction:column}.hero{padding:20px}.hero-inner{align-items:flex-start}.orb{width:90px;height:90px;flex-basis:90px}.orb strong{font-size:21px}.hero h2{font-size:20px}.hero p{font-size:12px}.stats{gap:9px}.stat{padding:13px}.stat-num{font-size:22px}.grid2,.daily-layout,.english-panel{grid-template-columns:1fr}.roadmap{grid-template-columns:1fr}.skill-grid{grid-template-columns:1fr}.badges{grid-template-columns:repeat(2,1fr)}.panel{padding:16px}.hero .btn{font-size:11px}.week{gap:4px}.day{padding:7px 2px}}
-</style>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%235ef0ff'/%3E%3Cstop offset='1' stop-color='%239d7bff'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='40' height='40' rx='12' fill='%2305060b'/%3E%3Cellipse cx='20' cy='20' rx='13' ry='5.5' fill='none' stroke='url(%23g)' stroke-width='2' transform='rotate(-25 20 20)'/%3E%3Ccircle cx='20' cy='20' r='5.5' fill='url(%23g)'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&family=Instrument+Serif:ital@0;1&display=swap">
+<link rel="stylesheet" href="assets/css/styles.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
+  }
+}
+</script>
 </head>
 <body>
-<div class="grid-bg"></div>
-<header>
-  <div class="brand"><div class="logo">✦</div><div>CAREER OS<small>PERSONAL DEVELOPMENT SYSTEM</small></div></div>
-  <div class="top-right"><div class="date-chip" id="headerDate"></div><div class="avatar">C</div></div>
-</header>
-<div class="layout">
-<aside class="sidebar">
-  <div class="nav-label">WORKSPACE</div>
-  <button class="nav active" data-view="dashboard"><span class="ico">⌂</span>Visão geral</button>
-  <button class="nav" data-view="daily"><span class="ico">◷</span>Missão do dia</button>
-  <button class="nav" data-view="roadmap"><span class="ico">⌁</span>Roadmap</button>
-  <button class="nav" data-view="skills"><span class="ico">◈</span>Skills</button>
-  <button class="nav" data-view="english"><span class="ico">文</span>English lab</button>
-  <button class="nav" data-view="achievements"><span class="ico">✧</span>Conquistas</button>
-  <div class="side-progress">
-    <h4>Seu progresso geral</h4><div class="progressline"><span id="sideBar"></span></div>
-    <p id="sideText">0% concluído</p>
+<noscript><div class="noscript">O Career OS precisa de JavaScript habilitado para funcionar.</div></noscript>
+
+<!-- Boot -->
+<div class="boot" id="boot" aria-hidden="true">
+  <div class="boot-inner">
+    <svg class="boot-mark" viewBox="0 0 80 80">
+      <defs><linearGradient id="bootGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ef0ff"/><stop offset=".55" stop-color="#9d7bff"/><stop offset="1" stop-color="#ff6fb5"/></linearGradient></defs>
+      <ellipse class="boot-orbit" cx="40" cy="40" rx="30" ry="12" transform="rotate(-25 40 40)"/>
+      <circle class="boot-core" cx="40" cy="40" r="11"/>
+    </svg>
+    <div class="boot-word">CAREER<span>OS</span></div>
+    <div class="boot-bar"><span></span></div>
+    <div class="boot-status">Inicializando sistema de evolução…</div>
   </div>
-</aside>
-<main>
-<section class="view active" id="dashboard">
-  <div class="headline"><div class="head-copy"><div class="eyebrow">PERSONAL LEARNING JOURNEY</div><h1>Seu próximo nível começa<br>com o próximo passo.</h1><p>Pequenos avanços, consistência e autonomia técnica.</p></div><button class="btn" onclick="go('daily')">▶ Continuar jornada</button></div>
-  <div class="hero tilt">
-    <div class="hero-inner"><div><div class="eyebrow">SEU STATUS ATUAL</div><h2 id="heroTitle">Construindo fundamentos</h2><p id="heroDesc">Comece pelos fundamentos. Cada missão concluída aumenta sua experiência e aproxima você do próximo nível.</p><button class="btn" onclick="go('roadmap')">Explorar roadmap ↗</button></div><div class="orb" id="orb"><div class="orb-content"><strong id="heroPercent">0%</strong><span>PROGRESSO</span></div></div></div>
-  </div>
-  <div class="stats">
-    <div class="stat" style="--glow:rgba(87,228,255,.1)"><div class="stat-label">MISSÕES CONCLUÍDAS</div><div class="stat-num" id="statDone">0</div><div class="stat-note">tarefas marcadas</div></div>
-    <div class="stat" style="--glow:rgba(167,139,250,.1)"><div class="stat-label">XP ACUMULADO</div><div class="stat-num" id="statXP">0</div><div class="stat-note">experiência de estudo</div></div>
-    <div class="stat" style="--glow:rgba(92,242,176,.1)"><div class="stat-label">SEQUÊNCIA</div><div class="stat-num" id="statStreak">0 <small style="font-size:12px">dias</small></div><div class="stat-note">dias ativos registrados</div></div>
-    <div class="stat" style="--glow:rgba(255,184,107,.1)"><div class="stat-label">PRÓXIMO MARCO</div><div class="stat-num" id="statNext">—</div><div class="stat-note">mês de evolução</div></div>
-  </div>
-  <div class="grid2">
-    <div class="panel"><div class="panel-head"><div><h3>Missão de hoje</h3><p id="todayLabel">Seu plano diário</p></div><span class="pill">DAILY QUEST</span></div><div class="today-card" id="todayCard"></div><div style="margin-top:14px"><div class="progressline"><span id="todayProgress"></span></div><p id="todayProgressText" style="font-size:10px;color:var(--muted);margin:7px 0 0">0/0 concluídos</p></div></div>
-    <div class="panel"><div class="panel-head"><div><h3>Seu foco atual</h3><p>Distribuição de competências</p></div></div><div class="mini-list" id="focusList"></div></div>
-  </div>
-  <div class="panel" style="margin-top:16px"><div class="panel-head"><div><h3>Ritmo semanal</h3><p>Registros de atividade nesta semana</p></div><span class="pill">CONSISTÊNCIA</span></div><div class="week" id="weekStrip"></div></div>
-</section>
-<section class="view" id="daily">
-  <div class="headline"><div class="head-copy"><div class="eyebrow">DAILY OPERATIONS</div><h1>Missão do dia</h1><p>Uma sessão de cada vez. Não precisa acelerar.</p></div><button class="btn secondary" onclick="showToast('Seu progresso fica salvo automaticamente neste navegador.')">⟳ Autosave ativo</button></div>
-  <div class="daily-layout">
-    <div class="daily-big"><div class="eyebrow">TODAY'S PROTOCOL</div><div class="day-num" id="dailyDateNum">01</div><h2 id="dailyTopic">Fundamentos</h2><p id="dailyInstruction">Seu estudo será selecionado conforme a fase atual do roadmap.</p><div id="dailyTasks"></div><div class="challenge"><h3>⚡ Desafio</h3><p id="dailyChallenge"></p><label class="task-check"><input class="check" type="checkbox" id="challengeCheck"><span>Desafio concluído</span></label></div><div class="challenge" style="border-color:rgba(167,139,250,.2);background:rgba(167,139,250,.04)"><h3 style="color:var(--violet)">✦ TD+ / Extra</h3><p id="dailyExtra"></p><label class="task-check"><input class="check" type="checkbox" id="extraCheck"><span>Extra concluído</span></label></div></div>
-    <div class="panel focus-timer"><div class="eyebrow">FOCUS MODE</div><h3>Pomodoro</h3><p style="color:var(--muted);font-size:12px">Foco no estudo, sem distrações.</p><div class="timer" id="timer">25:00</div><div class="timer-actions"><button class="btn" id="timerStart">▶ Iniciar</button><button class="btn secondary" id="timerReset">↻ Reset</button><button class="btn secondary" id="timerShort">5 min</button></div><div style="margin-top:24px;text-align:left"><h3>Notas da sessão</h3><textarea id="notes" placeholder="O que aprendi? Onde travei? O que quero revisar?"></textarea><button class="btn small" style="margin-top:8px" onclick="saveNotes()">Salvar notas</button></div></div>
-  </div>
-</section>
-<section class="view" id="roadmap">
-  <div class="headline"><div class="head-copy"><div class="eyebrow">12-MONTH ROADMAP</div><h1>Mapa de evolução</h1><p>Checklist completo. Marque cada tópico quando realmente dominar ou praticar.</p></div><button class="btn secondary" onclick="resetProgress()">↻ Resetar progresso</button></div>
-  <div class="stats"><div class="stat"><div class="stat-label">ROADMAP</div><div class="stat-num" id="roadPercent">0%</div><div class="stat-note">progresso total</div></div><div class="stat"><div class="stat-label">MESES ATIVOS</div><div class="stat-num" id="monthsDone">0/13</div><div class="stat-note">fases concluídas</div></div><div class="stat"><div class="stat-label">CHECKLIST</div><div class="stat-num" id="roadChecks">0</div><div class="stat-note">itens concluídos</div></div><div class="stat"><div class="stat-label">PRÓXIMO</div><div class="stat-num" id="roadNext" style="font-size:16px">Dezembro</div><div class="stat-note">foco recomendado</div></div></div>
-  <div class="roadmap" id="roadmapCards"></div>
-</section>
-<section class="view" id="skills">
-  <div class="headline"><div class="head-copy"><div class="eyebrow">SKILL MATRIX</div><h1>Mapa de habilidades</h1><p>Seu nível é calculado a partir dos checklists do roadmap.</p></div></div>
-  <div class="skill-grid" id="skillGrid"></div>
-  <div class="panel" style="margin-top:16px"><h3>Como ler seu mapa</h3><p style="color:var(--muted);font-size:12px">As barras mostram a proporção de itens de estudo concluídos por área. Elas não representam uma avaliação técnica absoluta — são um indicador de consistência e avanço no seu plano.</p></div>
-</section>
-<section class="view" id="english">
-  <div class="headline"><div class="head-copy"><div class="eyebrow">ENGLISH TRAINING</div><h1>English lab</h1><p>Inglês geral + vocabulário que você encontra na tecnologia.</p></div></div>
-  <div class="stats"><div class="stat"><div class="stat-label">NÍVEL ATUAL</div><div class="stat-num">A1 → A2</div><div class="stat-note">construindo a base</div></div><div class="stat"><div class="stat-label">PALAVRAS</div><div class="stat-num" id="wordsDone">0</div><div class="stat-note">frases praticadas</div></div><div class="stat"><div class="stat-label">PRÁTICA</div><div class="stat-num" id="englishXP">0 XP</div><div class="stat-note">check-ins de inglês</div></div><div class="stat"><div class="stat-label">OBJETIVO</div><div class="stat-num">Daily</div><div class="stat-note">10–20 min por sessão</div></div></div>
-  <div class="english-panel"><div class="panel"><div class="panel-head"><div><h3>Frases da sua área</h3><p>Leia em voz alta e tente traduzir antes de revelar.</p></div><span class="pill">VOCAB</span></div><div id="phrases"></div><button class="btn" onclick="englishCheckin()">✓ Registrar prática de inglês</button></div>
-  <div class="panel"><div class="panel-head"><div><h3>Mini rotina de inglês</h3><p>Escolha uma tarefa por sessão.</p></div></div><div id="englishTasks"></div><div style="margin-top:13px"><label style="font-size:11px;color:var(--muted)">Uma frase que você criou hoje</label><input type="text" id="englishSentence" placeholder="Ex.: I am learning Rust..." style="margin-top:7px"><button class="btn small" style="margin-top:8px" onclick="saveSentence()">Salvar frase</button><div id="sentenceSaved" style="font-size:11px;color:var(--green);margin-top:8px"></div></div></div></div>
-</section>
-<section class="view" id="achievements">
-  <div class="headline"><div class="head-copy"><div class="eyebrow">ACHIEVEMENT SYSTEM</div><h1>Conquistas</h1><p>Marcos desbloqueados por consistência e prática.</p></div></div>
-  <div class="stats"><div class="stat"><div class="stat-label">DESBLOQUEADAS</div><div class="stat-num" id="badgeCount">0</div><div class="stat-note">conquistas</div></div><div class="stat"><div class="stat-label">XP</div><div class="stat-num" id="badgeXP">0</div><div class="stat-note">total de experiência</div></div></div>
-  <div class="badges" id="badgeGrid"></div>
-  <div class="panel" style="margin-top:16px"><h3>Diário de evolução</h3><p style="color:var(--muted);font-size:12px">Escreva algo que você aprendeu, uma vitória ou um desafio.</p><textarea id="journal" placeholder="Hoje consegui entender..."></textarea><button class="btn" style="margin-top:9px" onclick="saveJournal()">Registrar entrada</button><div id="journalEntries" style="margin-top:16px"></div></div>
-</section>
-<div class="footer">CAREER OS · Seu progresso é armazenado localmente no navegador · Build 2026.12</div>
-</main>
 </div>
-<div class="toast" id="toast"></div>
-<div class="modal-backdrop" id="modal"><div class="modal"><button class="modal-close" onclick="closeModal()">×</button><div id="modalContent"></div></div></div>
-<script>
-const months=[
-{month:"Dezembro 2026",phase:"01",title:"Lógica de programação",focus:"Pensar como programador",desc:"Construir a base de raciocínio e resolver problemas pequenos.",tasks:["O que é programação e algoritmo","Variáveis e tipos de dados","Operadores matemáticos e comparação","Condicionais if / else","Entrada e saída","Laços for e while","Funções: parâmetros e retorno","Exercícios: par/ímpar, média e maior número","Calculadora de terminal com menu"],challenge:"Criar uma calculadora de terminal com menu, operações, validação de entrada e opção para continuar.",extra:"Desenhar um fluxograma de um programa simples antes de codificá-lo. Explicar a lógica em voz alta.",skill:"Programação",color:"cyan"},
-{month:"Janeiro 2027",phase:"02",title:"Rust — fundamentos",focus:"Escrever pequenos programas",desc:"Conhecer a estrutura de Rust e aplicar lógica na linguagem da equipe.",tasks:["Instalar Rust e usar cargo","fn main e println!","let, mut e shadowing","Tipos numéricos, bool e char","String e &str — introdução","Condicionais e match","Loops: loop, while, for","Funções e retorno","Arrays, tuplas e Vec","Introdução a structs","Git: status, add, commit, log, push e pull"],challenge:"Criar um gerenciador de estoque no terminal: adicionar, listar, consultar e atualizar produtos em memória.",extra:"Versionar o projeto no Git, criar uma branch, fazer commits pequenos e escrever um README.",skill:"Rust"},
-{month:"Fevereiro 2027",phase:"03",title:"Rust — autonomia e debugging",focus:"Entender erros e organizar código",desc:"Aprender conceitos essenciais de Rust e investigar problemas sem copiar soluções.",tasks:["Ownership: regras fundamentais","Borrowing e referências","String vs &str na prática","Option e Result","match e tratamento de erros","Structs, enums e métodos","Collections: Vec e HashMap","Módulos e organização de arquivos","Debugging: ler erros e reproduzir falhas","Testes unitários básicos","Git: branches e resolução simples de conflitos"],challenge:"Evoluir o estoque: separar módulos, validar entradas, tratar erros e escrever testes para operações principais.",extra:"Encontrar um erro intencional no código, descrever hipótese, evidência, causa e correção antes de alterar.",skill:"Rust"},
-{month:"Março 2027",phase:"04",title:"Onboarding profissional",focus:"Entender o sistema e o fluxo da equipe",desc:"Priorizar o trabalho, aprender arquitetura e desenvolver autonomia gradualmente.",tasks:["Entender a arquitetura geral da aplicação","Mapear estrutura do repositório","Executar e compilar o projeto","Entender o fluxo de testes","Conhecer convenções de branch e commits","Ler código de uma funcionalidade existente","Acompanhar revisão de código","Entender como tarefas e bugs são descritos","Documentar setup local e dúvidas"],challenge:"Conseguir explicar o caminho de uma funcionalidade: de onde começa, quais componentes utiliza e como é validada.",extra:"Manter um caderno de trabalho: 3 conceitos aprendidos, 1 dúvida e 1 observação por semana.",skill:"Engenharia"},
-{month:"Abril 2027",phase:"05",title:"SQL e SQLite",focus:"Persistência de dados",desc:"Entender bancos, consultas e como aplicações armazenam dados.",tasks:["Banco, tabela, registro e coluna","Tipos de dados e primary key","SELECT e WHERE","INSERT, UPDATE e DELETE","ORDER BY, LIMIT e COUNT","GROUP BY","JOIN e relacionamentos","Foreign keys e integridade","Índices — conceito","Transações — conceito","Conectar Rust a SQLite"],challenge:"Persistir o sistema de estoque em SQLite, garantindo que os dados permaneçam após fechar e reabrir o programa.",extra:"Criar 10 consultas SQL úteis para analisar o estoque e explicar o resultado de cada uma.",skill:"Banco de dados"},
-{month:"Maio 2027",phase:"06",title:"APIs e gRPC",focus:"Comunicação entre componentes",desc:"Construir a base de comunicação cliente-servidor e entender gRPC.",tasks:["Cliente e servidor","API: conceito e finalidade","HTTP e métodos","Request e response","JSON e serialização","Status codes","RPC e gRPC: conceito","Protocol Buffers e .proto","Serviços e métodos","Tratamento de falhas na comunicação"],challenge:"Desenhar e explicar uma comunicação entre dois componentes, incluindo request, resposta, erros e dados envolvidos.",extra:"Criar um pequeno glossário ilustrado: API, endpoint, RPC, protobuf, client, server e status code.",skill:"APIs"},
-{month:"Junho 2027",phase:"07",title:"JavaScript, TypeScript e React",focus:"Interfaces e frontend",desc:"Consolidar JavaScript e aprender componentes de interface.",tasks:["JavaScript: variáveis, funções e tipos","Arrays e objetos","Métodos e manipulação de dados","Promises e async/await","TypeScript: tipos e interfaces","Props e componentes React","State e useState","Eventos e formulários","useEffect — conceito e prática","Listas e renderização condicional","Consumo de API — introdução"],challenge:"Criar uma interface de estoque: listar, buscar, cadastrar, editar e remover produtos usando dados de exemplo.",extra:"Refatorar a interface em componentes reutilizáveis e explicar a responsabilidade de cada componente.",skill:"Frontend"},
-{month:"Julho 2027",phase:"08",title:"Testes e qualidade",focus:"Validar comportamento e investigar bugs",desc:"Desenvolver mentalidade de qualidade e confiabilidade.",tasks:["Por que testar?","Testes unitários","Testes de integração","Testes funcionais e regressão","Assertions","Casos positivos e negativos","Mocks: conceito","Reproduzir e isolar bugs","Escrever casos de teste","Testes Rust","Relatório de bug claro"],challenge:"Criar uma suíte de testes para o projeto: cenários normais, entradas inválidas, dados duplicados e falhas de persistência.",extra:"Escrever um bug report completo com passos, esperado, obtido, evidências e hipótese.",skill:"Qualidade"},
-{month:"Agosto 2027",phase:"09",title:"Linux e sistemas",focus:"Entender o sistema operacional",desc:"Aprofundar terminal, processos, logs e relação entre software e hardware.",tasks:["Kernel e user space — conceito","Processos e threads — conceito","Memória e sistema de arquivos","Permissões e usuários","Logs: dmesg e journalctl","Processos: ps e top","lspci e lsusb","lsblk e lscpu","BIOS/UEFI e boot — conceitos","Drivers e dispositivos — conceito","Introdução a sysfs e udev"],challenge:"Criar um pequeno utilitário que coleta informações do sistema Linux e apresenta um relatório legível.",extra:"Escolher um dispositivo e investigar como o Linux o identifica. Registrar comandos, evidências e conclusão.",skill:"Linux"},
-{month:"Setembro 2027",phase:"10",title:"Arquitetura e organização",focus:"Código sustentável",desc:"Compreender responsabilidades, modularização e escolhas de design.",tasks:["Responsabilidades e separação de preocupações","Módulos e camadas","Coesão e acoplamento","Clean Code — princípios úteis","SOLID — visão geral","Traits e generics em Rust","Lifetimes — introdução contextual","Design patterns: problema e solução","Organizar projeto por domínio/responsabilidade","Refatorar sem mudar comportamento"],challenge:"Refatorar seu projeto para melhorar organização, legibilidade e testabilidade, mantendo todos os testes funcionando.",extra:"Comparar antes e depois: justificar 3 decisões de refatoração e o problema que cada uma resolve.",skill:"Arquitetura"},
-{month:"Outubro 2027",phase:"11",title:"Ambientes e Docker",focus:"Executar software de forma reproduzível",desc:"Entender ambientes, dependências e fundamentos de containers.",tasks:["Desenvolvimento vs produção","Dependências e configuração","Variáveis de ambiente","Portas e processos","Containers: conceito","Imagens e containers","Volumes","Dockerfile — básico","Executar projeto em ambiente isolado","README de setup reproduzível"],challenge:"Documentar e preparar uma forma reproduzível de executar seu projeto em um ambiente limpo.",extra:"Explicar em suas palavras a diferença entre máquina virtual e container.",skill:"Infraestrutura"},
-{month:"Novembro 2027",phase:"12",title:"Redes e segurança",focus:"Fundamentos essenciais",desc:"Conhecer como sistemas se comunicam e proteger aplicações.",tasks:["IP e endereçamento — conceito","DNS","Portas e localhost","TCP vs UDP","HTTP vs HTTPS","Cliente-servidor","Autenticação e autorização","Hashing vs criptografia","Validação de entradas","SQL Injection — conceito","Princípio do menor privilégio"],challenge:"Mapear o caminho de uma requisição de um cliente até um serviço, identificando possíveis pontos de falha e riscos.",extra:"Revisar seu projeto: identificar 3 riscos e propor melhorias sem implementar mudanças inseguras.",skill:"Redes e segurança"},
-{month:"Dezembro 2027",phase:"13",title:"Consolidação e direção",focus:"Revisar, refletir e escolher próximo foco",desc:"Consolidar fundamentos e escolher uma área de aprofundamento baseada na experiência.",tasks:["Revisar lógica e Rust","Revisar Linux e sistemas","Revisar SQL e APIs","Revisar React e TypeScript","Revisar Git e testes","Revisar arquitetura","Revisar fundamentos de redes","Avaliar projetos e entregas do ano","Identificar assuntos mais interessantes","Escolher 1 foco para 2028","Definir próximo projeto de portfólio"],challenge:"Criar uma apresentação ou README do projeto final: problema, arquitetura, tecnologias, testes, decisões e aprendizados.",extra:"Escrever uma retrospectiva: 5 conquistas, 3 dificuldades, 3 skills que quer aprofundar e uma meta para 2028.",skill:"Carreira"}
-];
-const dayPlans=[
-{topic:"Lógica: quebrar problemas",instruction:"Estude um conceito e pratique sem copiar. A sessão de hoje deve ser pequena e concluída.",tasks:["Estudar 1 conceito por 10 minutos","Fazer 1 exercício prático","Explicar a solução com suas palavras"],challenge:"Resolver um problema simples e escrever o passo a passo antes de codificar.",extra:"Pesquisar uma palavra técnica em inglês e criar uma frase com ela."},
-{topic:"Prática de programação",instruction:"Use o conteúdo atual do roadmap. Tente primeiro; consulte apenas quando realmente travar.",tasks:["Revisar o exercício anterior","Implementar uma pequena variação","Testar pelo menos 2 casos"],challenge:"Modificar seu exercício para lidar com uma entrada inválida.",extra:"Fazer um commit com mensagem clara, se já estiver usando Git."},
-{topic:"English practice",instruction:"Treino curto de inglês geral e técnico. Leia, escute e fale em voz alta.",tasks:["Aprender 5 palavras ou expressões","Ler 5 frases em voz alta","Criar 3 frases sobre sua rotina ou estudo"],challenge:"Gravar ou falar por 1 minuto sobre o que está estudando, sem buscar perfeição.",extra:"Rever uma frase de ontem e melhorá-la."},
-{topic:"Explorar e investigar",instruction:"Treine curiosidade técnica: observe, formule hipótese e procure evidências.",tasks:["Ler documentação ou material curto","Anotar 1 dúvida","Testar ou demonstrar 1 conceito"],challenge:"Explicar um conceito técnico sem usar termos que você não consegue definir.",extra:"Criar um mini mapa mental com 4 conceitos conectados."},
-{topic:"Revisão",instruction:"Consolidar o que estudou. Revisar é parte do aprendizado, não tempo perdido.",tasks:["Revisar notas da semana","Refazer 1 exercício sem olhar","Identificar 1 ponto confuso"],challenge:"Ensinar o conceito revisado como se estivesse explicando a um iniciante.",extra:"Planejar a próxima sessão em uma frase."},
-{topic:"Projeto",instruction:"Aplique os conhecimentos no projeto do mês. Pequenas entregas são suficientes.",tasks:["Escolher uma pequena funcionalidade","Implementar em passos","Testar e registrar o resultado"],challenge:"Entregar uma melhoria que funcione e consiga explicar.",extra:"Atualizar README ou anotações do projeto."},
-{topic:"Curiosidade / descanso ativo",instruction:"Sessão leve. Escolha algo interessante sem cobrança de terminar um capítulo.",tasks:["Explorar um tópico de TI","Assistir ou ler algo curto","Registrar 1 insight"],challenge:"Encontrar uma conexão entre algo aprendido e o sistema de diagnóstico do trabalho.",extra:"Se estiver cansado, faça apenas 5 minutos de revisão e considere a missão cumprida."}
-];
-const skillGroups=[
-{label:"Programação & Rust",skill:"Rust",icon:"⌘"},
-{label:"Linux & Sistemas",skill:"Linux",icon:"⌁"},
-{label:"Engenharia de Software",skill:"Engenharia",icon:"⚙"},
-{label:"Banco de Dados",skill:"Banco de dados",icon:"▤"},
-{label:"APIs & Comunicação",skill:"APIs",icon:"⇄"},
-{label:"Frontend",skill:"Frontend",icon:"◫"},
-{label:"Qualidade & Testes",skill:"Qualidade",icon:"✓"},
-{label:"Arquitetura",skill:"Arquitetura",icon:"⌂"},
-{label:"Infraestrutura",skill:"Infraestrutura",icon:"☁"},
-{label:"Redes & Segurança",skill:"Redes e segurança",icon:"⬡"},
-{label:"Carreira",skill:"Carreira",icon:"✧"}
-];
-const englishPhrases=[
-["I am learning programming.","Estou aprendendo programação."],
-["I work with hardware diagnostics.","Trabalho com diagnóstico de hardware."],
-["I found a bug in the battery test.","Encontrei um bug no teste de bateria."],
-["The device is not detected.","O dispositivo não está sendo detectado."],
-["I need to investigate this issue.","Preciso investigar esse problema."],
-["The system failed to detect the battery.","O sistema não conseguiu detectar a bateria."],
-["The device is connected, but it is not responding.","O dispositivo está conectado, mas não está respondendo."],
-["I checked the logs to investigate the issue.","Verifiquei os logs para investigar o problema."],
-["The service is not responding.","O serviço não está respondendo."],
-["The request failed.","A requisição falhou."],
-["The connection was lost.","A conexão foi perdida."],
-["Could you explain how this works?","Você poderia explicar como isso funciona?"]
-];
-const badgesData=[["🌱","Primeiro passo","Concluir sua primeira missão"],["🧩","Problem solver","Concluir 10 tarefas"],["⚡","Ritmo constante","Registrar atividade em 5 dias"],["⌨️","Code explorer","Concluir 25 tarefas"],["📚","Knowledge builder","Concluir 50 tarefas"],["🛠️","Maker","Concluir um desafio mensal"],["🌐","Language learner","Registrar 5 práticas de inglês"],["🏁","Roadmap explorer","Concluir uma fase"],["🚀","Level up","Concluir 100 tarefas"]];
-let state=loadState();
-function loadState(){try{return JSON.parse(localStorage.getItem("careerOS"))||{checks:{},challengeChecks:{},extraChecks:{},english:{},notes:{},sentences:[],journal:[],activity:[]}}catch(e){return{checks:{},challengeChecks:{},extraChecks:{},english:{},notes:{},sentences:[],journal:[],activity:[]}}}
-function save(){localStorage.setItem("careerOS",JSON.stringify(state));renderAll()}
-function checkKey(m,t){return `${m}-${t}`}
-function taskDone(){return Object.values(state.checks).filter(Boolean).length}
-function totalTasks(){return months.reduce((n,m)=>n+m.tasks.length,0)}
-function pct(){return Math.round(taskDone()/totalTasks()*100)}
-function monthDone(i){return months[i].tasks.every((_,t)=>state.checks[checkKey(i,t)])}
-function xp(){return taskDone()*20+Object.values(state.challengeChecks).filter(Boolean).length*50+Object.values(state.extraChecks).filter(Boolean).length*30+Object.values(state.english).filter(Boolean).length*15}
-function activeMonth(){let d=new Date();let idx=(d.getFullYear()-2026)*12+d.getMonth()-11;return Math.max(0,Math.min(months.length-1,idx))}
-function todayPlan(){let d=new Date();let month=activeMonth();let weekday=d.getDay();let p=dayPlans[weekday];let m=months[month];return {p,m,month,weekday}}
-function markTask(m,t,val){state.checks[checkKey(m,t)]=val;if(val)state.activity.push(todayISO());save();if(val)showToast("Missão concluída · +20 XP")}
-function todayISO(){let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
-function todayCheckKey(){return todayISO()}
-function markDaily(type,val){let obj=type==="challenge"?state.challengeChecks:state.extraChecks;obj[todayCheckKey()]=val;if(val)state.activity.push(todayISO());save();if(val)showToast(type==="challenge"?"Desafio concluído · +50 XP":"TD+ concluído · +30 XP")}
-function go(view){document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));document.getElementById(view).classList.add("active");document.querySelectorAll(".nav").forEach(n=>n.classList.toggle("active",n.dataset.view===view));window.scrollTo({top:0,behavior:"smooth"});renderAll()}
-document.querySelectorAll(".nav").forEach(n=>n.addEventListener("click",()=>go(n.dataset.view)));
-function showToast(msg){let t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2400)}
-function renderDashboard(){
-let p=pct();document.getElementById("heroPercent").textContent=p+"%";document.getElementById("orb").style.setProperty("--progress",p+"%");document.getElementById("sideBar").style.width=p+"%";document.getElementById("sideText").textContent=p+"% concluído";
-document.getElementById("statDone").textContent=taskDone();document.getElementById("statXP").textContent=xp();document.getElementById("statStreak").textContent=streak();
-document.getElementById("statNext").textContent=months.find((m,i)=>!monthDone(i))?.month.split(" ")[0]||"Finalizado";
-let {p:plan,m,month,weekday}=todayPlan();document.getElementById("todayLabel").textContent=new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
-let card=document.getElementById("todayCard");card.innerHTML=`<div class="today-top"><span class="tag">${m.month} · ${plan.topic}</span><span style="font-size:11px;color:var(--cyan)">+ XP</span></div><h3>${plan.topic}</h3><p>${plan.instruction}</p>${plan.tasks.map((x,i)=>`<label class="task-check"><input class="check daily-main" data-i="${i}" type="checkbox"><span>${x}</span></label>`).join("")}`;
-let todayProgress=document.querySelectorAll(".daily-main");let key=todayISO()+"-main";let stored=state.dailyMain?.[key]||{};todayProgress.forEach(c=>{c.checked=!!stored[c.dataset.i];c.closest("label").classList.toggle("done",c.checked);c.onchange=()=>{state.dailyMain=state.dailyMain||{};state.dailyMain[key]=state.dailyMain[key]||{};state.dailyMain[key][c.dataset.i]=c.checked;if(c.checked)state.activity.push(todayISO());save()}});let n=Object.values(stored).filter(Boolean).length;document.getElementById("todayProgress").style.width=(n/plan.tasks.length*100)+"%";document.getElementById("todayProgressText").textContent=n+"/"+plan.tasks.length+" concluídos";
-document.getElementById("focusList").innerHTML=skillGroups.slice(0,4).map(s=>{let arr=months.flatMap(m=>m.tasks.map((_,i)=>({m,t:i}))).filter(x=>months[x.m].skill===s.skill);let done=arr.filter(x=>state.checks[checkKey(x.m,x.t)]).length;return `<div class="mini-row"><div class="mini-icon">${s.icon}</div><div><strong>${s.label}</strong><small>${done}/${arr.length} tópicos</small></div><div style="width:55px"><div class="progressline"><span style="width:${arr.length?done/arr.length*100:0}%"></span></div></div></div>`}).join("");
-renderWeek();
-}
-function streak(){let unique=[...new Set(state.activity)].sort();if(!unique.length)return 0;let count=0;let d=new Date();for(let i=0;i<365;i++){let s=d.toISOString().slice(0,10);if(unique.includes(s)){count++;d.setDate(d.getDate()-1)}else if(i===0){d.setDate(d.getDate()-1);continue}else break}return count}
-function renderWeek(){let el=document.getElementById("weekStrip");let today=new Date();let start=new Date(today);start.setDate(today.getDate()-((today.getDay()+6)%7));let names=["SEG","TER","QUA","QUI","SEX","SÁB","DOM"];el.innerHTML=names.map((n,i)=>{let d=new Date(start);d.setDate(start.getDate()+i);let iso=d.toISOString().slice(0,10);let active=state.activity.includes(iso);return `<div class="day ${iso===todayISO()?"today":""} ${active?"done":""}"><b>${d.getDate()}</b>${n}${active?" ✓":""}</div>`}).join("")}
-function renderDaily(){let {p,m,month,weekday}=todayPlan();document.getElementById("dailyDateNum").textContent=String(new Date().getDate()).padStart(2,"0");document.getElementById("dailyTopic").textContent=p.topic;document.getElementById("dailyInstruction").textContent=p.instruction;document.getElementById("dailyTasks").innerHTML=p.tasks.map((x,i)=>`<label class="task-check"><input class="check daily-task" data-i="${i}" type="checkbox"><span>${x}</span></label>`).join("");let dk=todayISO()+"-tasks";let stored=state.dailyTasks?.[dk]||{};document.querySelectorAll(".daily-task").forEach(c=>{c.checked=!!stored[c.dataset.i];c.closest("label").classList.toggle("done",c.checked);c.onchange=()=>{state.dailyTasks=state.dailyTasks||{};state.dailyTasks[dk]=state.dailyTasks[dk]||{};state.dailyTasks[dk][c.dataset.i]=c.checked;if(c.checked)state.activity.push(todayISO());save()}});document.getElementById("dailyChallenge").textContent=p.challenge;document.getElementById("dailyExtra").textContent=p.extra;document.getElementById("challengeCheck").checked=!!state.challengeChecks[todayCheckKey()];document.getElementById("extraCheck").checked=!!state.extraChecks[todayCheckKey()];document.getElementById("challengeCheck").onchange=e=>markDaily("challenge",e.target.checked);document.getElementById("extraCheck").onchange=e=>markDaily("extra",e.target.checked);document.getElementById("notes").value=state.notes[todayISO()]||""}
-function renderRoadmap(){let container=document.getElementById("roadmapCards");container.innerHTML=months.map((m,i)=>{let done=m.tasks.filter((_,t)=>state.checks[checkKey(i,t)]).length;let complete=done===m.tasks.length;return `<article class="month-card ${complete?"completed":""} ${i===activeMonth()?"current":""}"><div class="month-head"><div><div class="month-number">PHASE ${m.phase} · ${m.month.toUpperCase()}</div><h3>${m.title}</h3></div><span class="tag">${complete?"✓ CONCLUÍDO":done+"/"+m.tasks.length}</span></div><p class="desc">${m.desc}</p><div class="progressline"><span style="width:${done/m.tasks.length*100}%"></span></div><div class="month-items">${m.tasks.map((t,k)=>`<label class="task-check ${state.checks[checkKey(i,k)]?"done":""}"><input class="check roadmap-check" type="checkbox" data-m="${i}" data-t="${k}" ${state.checks[checkKey(i,k)]?"checked":""}><span>${t}</span></label>`).join("")}</div><div class="month-foot"><span>DESAFIO DO MÊS</span><button class="btn small secondary" onclick="openChallenge(${i})">Ver desafio ↗</button></div></article>`}).join("");document.querySelectorAll(".roadmap-check").forEach(c=>c.onchange=()=>markTask(+c.dataset.m,+c.dataset.t,c.checked));let mDone=months.filter((_,i)=>monthDone(i)).length;document.getElementById("roadPercent").textContent=pct()+"%";document.getElementById("monthsDone").textContent=mDone+"/"+months.length;document.getElementById("roadChecks").textContent=taskDone();document.getElementById("roadNext").textContent=months.find((m,i)=>!monthDone(i))?.month.split(" ")[0]||"Completo"}
-function openChallenge(i){let m=months[i];document.getElementById("modalContent").innerHTML=`<div class="eyebrow">MONTHLY CHALLENGE · ${m.month}</div><h2>${m.title}</h2><p style="color:var(--muted)">${m.challenge}</p><div class="challenge"><h3>TD+ / Extra</h3><p>${m.extra}</p></div><label class="task-check"><input class="check" id="monthlyChallenge" type="checkbox" ${state.monthChallenges?.[i]?"checked":""}><span>Desafio mensal concluído (+50 XP)</span></label><button class="btn" style="margin-top:15px" onclick="completeMonthChallenge(${i})">Salvar</button>`;document.getElementById("modal").classList.add("show")}
-function completeMonthChallenge(i){state.monthChallenges=state.monthChallenges||{};state.monthChallenges[i]=document.getElementById("monthlyChallenge").checked;if(state.monthChallenges[i])state.activity.push(todayISO());save();closeModal();showToast("Desafio atualizado")}
-function closeModal(){document.getElementById("modal").classList.remove("show")}
-function renderSkills(){document.getElementById("skillGrid").innerHTML=skillGroups.map(s=>{let items=months.flatMap((m,i)=>m.tasks.map((_,t)=>({i,t}))).filter(x=>months[x.i].skill===s.skill);let d=items.filter(x=>state.checks[checkKey(x.i,x.t)]).length;let per=items.length?Math.round(d/items.length*100):0;return `<div class="skill"><div class="skill-top"><strong>${s.icon} ${s.label}</strong><span>${d}/${items.length} · ${per}%</span></div><div class="progressline"><span style="width:${per}%"></span></div></div>`}).join("")}
-function renderEnglish(){document.getElementById("wordsDone").textContent=Object.values(state.english).filter(Boolean).length*5;document.getElementById("englishXP").textContent=Object.values(state.english).filter(Boolean).length*15+" XP";document.getElementById("phrases").innerHTML=englishPhrases.map((p,i)=>`<div class="phrase"><strong>${p[0]}</strong><small>${p[1]}</small><label class="task-check" style="margin-top:7px"><input class="check phrase-check" data-i="${i}" type="checkbox" ${state.phraseChecks?.[i]?"checked":""}><span>Pratiquei esta frase</span></label></div>`).join("");document.querySelectorAll(".phrase-check").forEach(c=>c.onchange=()=>{state.phraseChecks=state.phraseChecks||{};state.phraseChecks[c.dataset.i]=c.checked;if(c.checked)state.activity.push(todayISO());save()});document.getElementById("englishTasks").innerHTML=["Estudar 5 palavras novas","Ouvir 5–10 minutos de inglês","Ler um pequeno texto","Falar em voz alta por 5 minutos","Escrever 3 frases"].map((t,i)=>`<label class="task-check"><input class="check english-task" data-i="${i}" type="checkbox" ${state.englishDaily?.[todayISO()]?.[i]?"checked":""}><span>${t}</span></label>`).join("");document.querySelectorAll(".english-task").forEach(c=>c.onchange=()=>{state.englishDaily=state.englishDaily||{};state.englishDaily[todayISO()]=state.englishDaily[todayISO()]||{};state.englishDaily[todayISO()][c.dataset.i]=c.checked;if(c.checked){state.english[todayISO()+"-"+c.dataset.i]=true;state.activity.push(todayISO())}save()});document.getElementById("sentenceSaved").textContent=state.sentences.at(-1)||""}
-function englishCheckin(){state.english[todayISO()+"-checkin"]=true;state.activity.push(todayISO());save();showToast("English practice registrado · +15 XP")}
-function saveSentence(){let s=document.getElementById("englishSentence").value.trim();if(!s)return;state.sentences.push(s);save();document.getElementById("englishSentence").value="";showToast("Frase salva")}
-function renderBadges(){let done=taskDone(),eng=Object.values(state.english).filter(Boolean).length,monthsD=months.filter((_,i)=>monthDone(i)).length,chal=Object.values(state.monthChallenges||{}).filter(Boolean).length,st=streak();let unlocked=[done>=1,done>=10,st>=5,done>=25,done>=50,chal>=1,eng>=5,monthsD>=1,done>=100];document.getElementById("badgeCount").textContent=unlocked.filter(Boolean).length;document.getElementById("badgeXP").textContent=xp();document.getElementById("badgeGrid").innerHTML=badgesData.map((b,i)=>`<div class="badge-card ${unlocked[i]?"unlocked":""}"><div class="badge-icon">${b[0]}</div><strong>${b[1]}</strong><small>${b[2]}</small></div>`).join("");document.getElementById("journalEntries").innerHTML=(state.journal||[]).slice().reverse().map(j=>`<div class="phrase"><small>${j.date}</small><p style="margin:5px 0">${j.text}</p></div>`).join("")}
-function saveJournal(){let t=document.getElementById("journal").value.trim();if(!t)return;state.journal.push({date:new Date().toLocaleDateString("pt-BR"),text:t});document.getElementById("journal").value="";save();showToast("Entrada registrada")}
-function saveNotes(){state.notes[todayISO()]=document.getElementById("notes").value;save();showToast("Notas salvas")}
-function renderAll(){renderDashboard();renderDaily();renderRoadmap();renderSkills();renderEnglish();renderBadges()}
-function resetProgress(){if(!confirm("Tem certeza? Isso apagará todo o progresso salvo neste navegador."))return;localStorage.removeItem("careerOS");state=loadState();renderAll();showToast("Progresso reiniciado")}
-document.getElementById("headerDate").textContent=new Date().toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"short",year:"numeric"}).toUpperCase();
-let timerSeconds=1500,timerInterval=null;function timerRender(){let mm=Math.floor(timerSeconds/60),ss=timerSeconds%60;document.getElementById("timer").textContent=String(mm).padStart(2,"0")+":"+String(ss).padStart(2,"0")}document.getElementById("timerStart").onclick=()=>{if(timerInterval){clearInterval(timerInterval);timerInterval=null;document.getElementById("timerStart").textContent="▶ Continuar"}else{timerInterval=setInterval(()=>{timerSeconds--;timerRender();if(timerSeconds<=0){clearInterval(timerInterval);timerInterval=null;showToast("Pomodoro concluído! Faça uma pausa.");document.getElementById("timerStart").textContent="▶ Iniciar"}},1000);document.getElementById("timerStart").textContent="Ⅱ Pausar"}};document.getElementById("timerReset").onclick=()=>{clearInterval(timerInterval);timerInterval=null;timerSeconds=1500;timerRender();document.getElementById("timerStart").textContent="▶ Iniciar"};document.getElementById("timerShort").onclick=()=>{clearInterval(timerInterval);timerInterval=null;timerSeconds=300;timerRender();document.getElementById("timerStart").textContent="▶ Iniciar"};
-document.querySelectorAll(".tilt").forEach(el=>el.addEventListener("mousemove",e=>{if(innerWidth<768)return;let r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;el.style.transform=`perspective(1000px) rotateY(${x*5}deg) rotateX(${-y*4}deg)`}),el.addEventListener("mouseleave",()=>el.style.transform=""));
-renderAll();
-</script>
+
+<!-- Ambient background -->
+<div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+<canvas id="bg-canvas" aria-hidden="true"></canvas>
+<div class="bg-grid" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+<div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
+
+<div class="app">
+  <header class="topbar">
+    <a class="brand" href="#/dashboard" data-go="dashboard" aria-label="Career OS — visão geral">
+      <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <defs><linearGradient id="brandGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ef0ff"/><stop offset=".55" stop-color="#9d7bff"/><stop offset="1" stop-color="#ff6fb5"/></linearGradient></defs>
+        <rect x="1" y="1" width="38" height="38" rx="12" fill="url(#brandGrad)" fill-opacity=".12" stroke="url(#brandGrad)" stroke-opacity=".5"/>
+        <g transform="rotate(-25 20 20)">
+          <ellipse cx="20" cy="20" rx="13" ry="5.2" fill="none" stroke="url(#brandGrad)" stroke-width="1.6"/>
+          <circle r="1.9" fill="#fff"><animateMotion dur="5s" repeatCount="indefinite" path="M7,20 a13,5.2 0 1,0 26,0 a13,5.2 0 1,0 -26,0"/></circle>
+        </g>
+        <circle cx="20" cy="20" r="4.6" fill="url(#brandGrad)"/>
+      </svg>
+      <span class="brand-text"><b>Career OS</b><small>Personal development system</small></span>
+    </a>
+
+    <button class="phase-chip" data-go="roadmap" title="Fase atual do roadmap">
+      <span class="pulse-dot" aria-hidden="true"></span>
+      <span id="phaseChipText">Fase 01 · Lógica de programação</span>
+    </button>
+
+    <div class="top-actions">
+      <button class="search-btn" data-action="palette" aria-label="Abrir paleta de comandos">
+        <i data-icon="search"></i><span>Buscar</span><kbd id="kbdHint">Ctrl K</kbd>
+      </button>
+      <div class="date-chip" id="headerDate"></div>
+      <div class="level-avatar" title="Seu nível">
+        <svg viewBox="0 0 44 44" aria-hidden="true">
+          <circle class="ring-track" cx="22" cy="22" r="20"/>
+          <circle class="ring-fill" id="levelRing" cx="22" cy="22" r="20"/>
+        </svg>
+        <span class="avatar-letter">C</span>
+        <em class="level-badge" id="levelBadge">1</em>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="dock" aria-label="Navegação principal">
+      <div class="dock-label">Workspace</div>
+      <nav class="dock-nav" id="dockNav">
+        <span class="dock-indicator" id="dockIndicator" aria-hidden="true"></span>
+        <button class="nav-item active" data-nav="dashboard"><i data-icon="home"></i><span class="lbl">Visão geral</span><span class="lbl-short">Início</span></button>
+        <button class="nav-item" data-nav="daily"><i data-icon="target"></i><span class="lbl">Missão do dia</span><span class="lbl-short">Hoje</span></button>
+        <button class="nav-item" data-nav="roadmap"><i data-icon="map"></i><span class="lbl">Roadmap</span><span class="lbl-short">Roadmap</span></button>
+        <button class="nav-item" data-nav="skills"><i data-icon="hex"></i><span class="lbl">Skills</span><span class="lbl-short">Skills</span></button>
+        <button class="nav-item" data-nav="english"><i data-icon="languages"></i><span class="lbl">English lab</span><span class="lbl-short">English</span></button>
+        <button class="nav-item" data-nav="achievements"><i data-icon="trophy"></i><span class="lbl">Conquistas</span><span class="lbl-short">Troféus</span></button>
+      </nav>
+
+      <div class="dock-card">
+        <div class="dock-card-top">
+          <div class="mini-ring">
+            <svg viewBox="0 0 64 64" aria-hidden="true">
+              <defs><linearGradient id="dockGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ef0ff"/><stop offset="1" stop-color="#9d7bff"/></linearGradient></defs>
+              <circle class="ring-track" cx="32" cy="32" r="27"/>
+              <circle class="ring-fill" id="dockRing" cx="32" cy="32" r="27" stroke="url(#dockGrad)"/>
+            </svg>
+            <b data-count id="dockPct" data-suffix="%">0%</b>
+          </div>
+          <div>
+            <div class="dock-card-title">Progresso geral</div>
+            <div class="dock-card-sub" id="dockLevel">Lv 1 · Iniciante</div>
+          </div>
+        </div>
+        <div class="bar bar-thin"><span id="dockXpBar"></span></div>
+        <div class="dock-card-foot" id="dockXpText">0 / 120 XP</div>
+      </div>
+    </aside>
+
+    <main id="main">
+      <!-- ================= DASHBOARD ================= -->
+      <section class="view active" id="view-dashboard" data-view="dashboard" aria-labelledby="h-dashboard">
+        <div class="page-head reveal">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-dot"></span>Personal learning journey</div>
+            <h1 id="h-dashboard" class="display split">Seu próximo nível começa com o <em>próximo passo.</em></h1>
+            <p class="lede">Pequenos avanços, consistência e autonomia técnica — um dia de cada vez.</p>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-primary magnetic" data-go="daily"><i data-icon="play"></i>Continuar jornada</button>
+          </div>
+        </div>
+
+        <div class="bento">
+          <article class="card hero-card glow-border reveal">
+            <div class="hero-copy">
+              <div class="eyebrow">Seu status atual</div>
+              <h2 id="heroTitle">Construindo fundamentos</h2>
+              <p id="heroDesc" class="hero-desc">Comece pelos fundamentos. Cada missão concluída aumenta sua experiência e aproxima você do próximo nível.</p>
+              <div class="hero-meta">
+                <div><span class="meta-label">Fase atual</span><strong id="heroPhase">01 / 13</strong></div>
+                <div><span class="meta-label">Nível</span><strong id="heroLevel">Lv 1</strong></div>
+                <div><span class="meta-label">Para o próximo</span><strong id="heroNextLv">120 XP</strong></div>
+              </div>
+              <div class="bar"><span id="heroXpBar"></span></div>
+              <div class="hero-actions">
+                <button class="btn btn-primary" data-go="roadmap">Explorar roadmap<i data-icon="arrowUR"></i></button>
+                <button class="btn btn-ghost" data-action="open-current-challenge"><i data-icon="zap"></i>Desafio do mês</button>
+              </div>
+            </div>
+            <div class="stage stage-core" data-stage="dashboard">
+              <div class="stage-fallback"><div class="orb" id="orb"><div class="orb-content"><strong id="orbPct">0%</strong><span>progresso</span></div></div></div>
+              <div class="stage-hud">
+                <div class="hud-pct"><strong data-count id="heroPercent" data-suffix="%">0%</strong><span>do roadmap concluído</span></div>
+                <div class="hud-legend"><span><i class="lg lg-done"></i>Concluída</span><span><i class="lg lg-cur"></i>Atual</span><span><i class="lg lg-part"></i>Em andamento</span><span><i class="lg lg-lock"></i>Próximas</span></div>
+                <div class="hud-hint"><i data-icon="move"></i>Arraste para girar · toque numa fase</div>
+              </div>
+            </div>
+          </article>
+
+          <article class="card spot stat reveal" style="--accent:#5ef0ff">
+            <span class="stat-glow"></span>
+            <div class="stat-top"><span class="stat-label">Missões concluídas</span><span class="stat-ic"><i data-icon="check"></i></span></div>
+            <div class="stat-num"><span data-count id="statDone">0</span></div>
+            <div class="stat-note">tarefas do roadmap marcadas</div>
+          </article>
+          <article class="card spot stat reveal" style="--accent:#9d7bff">
+            <span class="stat-glow"></span>
+            <div class="stat-top"><span class="stat-label">XP acumulado</span><span class="stat-ic"><i data-icon="sparkle"></i></span></div>
+            <div class="stat-num"><span data-count id="statXP">0</span><small>XP</small></div>
+            <div class="stat-note">experiência de estudo</div>
+          </article>
+          <article class="card spot stat reveal" style="--accent:#ffc46b">
+            <span class="stat-glow"></span>
+            <div class="stat-top"><span class="stat-label">Sequência</span><span class="stat-ic stat-ic-flame"><i data-icon="flame"></i></span></div>
+            <div class="stat-num"><span data-count id="statStreak">0</span><small>dias</small></div>
+            <div class="stat-note">dias seguidos com atividade</div>
+          </article>
+          <article class="card spot stat reveal" style="--accent:#6dffb0">
+            <span class="stat-glow"></span>
+            <div class="stat-top"><span class="stat-label">Próximo marco</span><span class="stat-ic"><i data-icon="flag"></i></span></div>
+            <div class="stat-num stat-num-text" id="statNext">—</div>
+            <div class="stat-note" id="statNextNote">próxima fase a concluir</div>
+          </article>
+
+          <article class="card spot today-panel reveal">
+            <div class="panel-head">
+              <div><h3>Missão de hoje</h3><p id="todayLabel">Seu plano diário</p></div>
+              <span class="pill pill-cyan">Daily quest</span>
+            </div>
+            <div class="today-card">
+              <div class="today-top"><span class="tag" id="todayTag">—</span><span class="xp-chip">+10 XP cada</span></div>
+              <h3 id="todayTopic">—</h3>
+              <p id="todayInstruction"></p>
+              <div class="task-list" id="todayTasks"></div>
+            </div>
+            <div class="today-foot">
+              <div class="bar"><span id="todayProgress"></span></div>
+              <span id="todayProgressText">0/3 concluídos</span>
+              <button class="btn btn-ghost btn-sm" data-go="daily">Abrir missão<i data-icon="arrowR"></i></button>
+            </div>
+          </article>
+
+          <article class="card spot focus-panel reveal">
+            <div class="panel-head">
+              <div><h3>Seu foco atual</h3><p>Próximas competências do roadmap</p></div>
+              <button class="btn btn-ghost btn-sm" data-go="skills">Ver skills</button>
+            </div>
+            <div class="focus-list" id="focusList"></div>
+          </article>
+
+          <article class="card spot rhythm-panel reveal">
+            <div class="panel-head">
+              <div><h3>Ritmo e consistência</h3><p id="heatTotal">Registros de atividade</p></div>
+              <span class="pill pill-green">Consistência</span>
+            </div>
+            <div class="rhythm-grid">
+              <div>
+                <div class="mini-title">Esta semana</div>
+                <div class="week" id="weekStrip"></div>
+              </div>
+              <div>
+                <div class="mini-title">Últimas 26 semanas</div>
+                <div class="heatmap" id="heatmap"></div>
+                <div class="heat-legend"><span>menos</span><i class="hm l0"></i><i class="hm l1"></i><i class="hm l2"></i><i class="hm l3"></i><i class="hm l4"></i><span>mais</span></div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================= DAILY ================= -->
+      <section class="view" id="view-daily" data-view="daily" aria-labelledby="h-daily">
+        <div class="page-head reveal">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-dot"></span>Daily operations</div>
+            <h1 id="h-daily" class="display split">Missão do <em>dia.</em></h1>
+            <p class="lede">Uma sessão de cada vez. Não precisa acelerar.</p>
+          </div>
+          <div class="head-actions"><span class="status-chip"><i data-icon="cloud"></i>Autosave ativo</span></div>
+        </div>
+
+        <div class="daily-grid">
+          <article class="card mission-card glow-border reveal">
+            <div class="mission-top">
+              <div class="date-big">
+                <span class="date-num" id="dailyDateNum">01</span>
+                <span class="date-meta"><b id="dailyWeekday">—</b><small id="dailyMonth">—</small></span>
+              </div>
+              <span class="tag tag-cyan" id="dailyPhaseTag">Fase 01</span>
+            </div>
+            <div class="eyebrow">Today's protocol</div>
+            <h2 class="mission-title" id="dailyTopic">—</h2>
+            <p class="mission-desc" id="dailyInstruction"></p>
+            <div class="task-list task-list-lg" id="dailyTasks"></div>
+            <div class="mission-progress">
+              <div class="bar"><span id="dailyBar"></span></div>
+              <span id="dailyBarText">0/3</span>
+            </div>
+            <div class="quest-grid">
+              <div class="quest" style="--q:#ffc46b">
+                <div class="quest-head"><span class="quest-ic"><i data-icon="zap"></i></span><h3>Desafio</h3><span class="xp-chip">+50 XP</span></div>
+                <p id="dailyChallenge"></p>
+                <label class="check-row"><input type="checkbox" class="sr-only" data-kind="challenge" id="challengeCheck"><span class="cb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="check-text">Desafio concluído</span></label>
+              </div>
+              <div class="quest" style="--q:#9d7bff">
+                <div class="quest-head"><span class="quest-ic"><i data-icon="sparkle"></i></span><h3>TD+ / Extra</h3><span class="xp-chip">+30 XP</span></div>
+                <p id="dailyExtra"></p>
+                <label class="check-row"><input type="checkbox" class="sr-only" data-kind="extra" id="extraCheck"><span class="cb" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="check-text">Extra concluído</span></label>
+              </div>
+            </div>
+          </article>
+
+          <aside class="card focus-card reveal" id="focusCard">
+            <div class="focus-head">
+              <div><div class="eyebrow">Focus mode</div><h3>Pomodoro</h3></div>
+              <span class="pomo-count" id="pomoCount">0 sessões hoje</span>
+            </div>
+            <div class="mode-tabs" role="tablist" aria-label="Modo do timer">
+              <span class="mode-pill" id="modePill" aria-hidden="true"></span>
+              <button role="tab" class="active" data-mode="focus" aria-selected="true">Foco · 25</button>
+              <button role="tab" data-mode="short" aria-selected="false">Pausa · 5</button>
+              <button role="tab" data-mode="long" aria-selected="false">Longa · 15</button>
+            </div>
+            <div class="timer-ring">
+              <svg viewBox="0 0 220 220" aria-hidden="true">
+                <defs>
+                  <linearGradient id="timerGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ef0ff"/><stop offset=".6" stop-color="#9d7bff"/><stop offset="1" stop-color="#ff6fb5"/></linearGradient>
+                </defs>
+                <circle class="ring-ticks" cx="110" cy="110" r="104"/>
+                <circle class="ring-track" cx="110" cy="110" r="92"/>
+                <circle class="ring-fill" id="timerRing" cx="110" cy="110" r="92" stroke="url(#timerGrad)"/>
+              </svg>
+              <div class="timer-center">
+                <div class="timer" id="timer" role="timer" aria-live="off">25:00</div>
+                <small id="timerLabel">Pronto para focar</small>
+              </div>
+            </div>
+            <div class="timer-actions">
+              <button class="btn btn-primary btn-lg" id="timerStart"><i data-icon="play"></i><span>Iniciar</span></button>
+              <button class="icon-btn icon-btn-lg" id="timerReset" aria-label="Reiniciar timer" title="Reiniciar"><i data-icon="reset"></i></button>
+            </div>
+            <div class="notes-block">
+              <label for="notes" class="notes-label"><i data-icon="pen"></i>Notas da sessão</label>
+              <textarea id="notes" placeholder="O que aprendi? Onde travei? O que quero revisar?"></textarea>
+              <div class="notes-foot"><small id="notesStatus">Salvo automaticamente neste navegador</small><button class="btn btn-ghost btn-sm" data-action="save-notes">Salvar notas</button></div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ================= ROADMAP ================= -->
+      <section class="view" id="view-roadmap" data-view="roadmap" aria-labelledby="h-roadmap">
+        <div class="page-head reveal">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-dot"></span>12-month roadmap</div>
+            <h1 id="h-roadmap" class="display split">Mapa de <em>evolução.</em></h1>
+            <p class="lede">Checklist completo. Marque cada tópico quando realmente dominar ou praticar.</p>
+          </div>
+          <div class="head-actions"><button class="btn btn-ghost btn-danger" data-action="reset"><i data-icon="reset"></i>Resetar progresso</button></div>
+        </div>
+
+        <div class="stats-row reveal">
+          <div class="card mini-stat"><span class="stat-label">Roadmap</span><b><span data-count id="roadPercent" data-suffix="%">0%</span></b><small>progresso total</small></div>
+          <div class="card mini-stat"><span class="stat-label">Fases concluídas</span><b id="monthsDone">0/13</b><small>de 13 fases</small></div>
+          <div class="card mini-stat"><span class="stat-label">Checklist</span><b><span data-count id="roadChecks">0</span></b><small>itens concluídos</small></div>
+          <div class="card mini-stat"><span class="stat-label">Próximo</span><b id="roadNext">Dezembro</b><small>foco recomendado</small></div>
+        </div>
+
+        <div class="phase-rail reveal" id="phaseRail" aria-label="Fases do roadmap"></div>
+        <div class="timeline reveal" id="timeline"></div>
+      </section>
+
+      <!-- ================= SKILLS ================= -->
+      <section class="view" id="view-skills" data-view="skills" aria-labelledby="h-skills">
+        <div class="page-head reveal">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-dot"></span>Skill matrix</div>
+            <h1 id="h-skills" class="display split">Mapa de <em>habilidades.</em></h1>
+            <p class="lede">Seu nível é calculado a partir dos checklists do roadmap.</p>
+          </div>
+        </div>
+
+        <article class="card stage-card reveal">
+          <div class="stage stage-skills" data-stage="skills">
+            <div class="stage-fallback"><div class="fallback-note"><i data-icon="hex"></i><span>Visualização 3D indisponível neste dispositivo.</span></div></div>
+            <div class="stage-hud">
+              <div class="hud-title"><span class="eyebrow">Skill crown</span><strong><span data-count id="skillsOverall" data-suffix="%">0%</span> de domínio médio</strong></div>
+              <div class="hud-hint"><i data-icon="move"></i>Arraste para girar · passe o cursor numa coluna</div>
+            </div>
+          </div>
+        </article>
+
+        <div class="skill-grid reveal" id="skillGrid"></div>
+
+        <article class="card note-card reveal">
+          <span class="note-ic"><i data-icon="compass"></i></span>
+          <div><h3>Como ler seu mapa</h3><p>As colunas e barras mostram a proporção de itens de estudo concluídos por área. Elas não representam uma avaliação técnica absoluta — são um indicador de consistência e avanço no seu plano.</p></div>
+        </article>
+      </section>
+
+      <!-- ================= ENGLISH ================= -->
+      <section class="view" id="view-english" data-view="english" aria-labelledby="h-english">
+        <div class="page-head reveal">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-dot"></span>English training</div>
+            <h1 id="h-english" class="display split">English <em>lab.</em></h1>
+            <p class="lede">Inglês geral + vocabulário que você encontra na tecnologia.</p>
+          </div>
+          <div class="head-actions"><button class="btn btn-primary magnetic" data-action="english-checkin"><i data-icon="check"></i>Registrar prática</button></div>
+        </div>
+
+        <div class="stats-row reveal">
+          <div class="card mini-stat"><span class="stat-label">Nível atual</span><b>A1 → A2</b><small>construindo a base</small></div>
+          <div class="card mini-stat"><span class="stat-label">Frases praticadas</span><b><span data-count id="phrasesDone">0</span><small>/12</small></b><small>cards marcados</small></div>
+          <div class="card mini-stat"><span class="stat-label">Prática</span><b><span data-count id="englishXP">0</span><small>XP</small></b><small>check-ins de inglês</small></div>
+          <div class="card mini-stat"><span class="stat-label">Objetivo</span><b>Daily</b><small>10–20 min por sessão</small></div>
+        </div>
+
+        <div class="english-grid">
+          <div class="reveal">
+            <div class="section-head">
+              <div><h3>Frases da sua área</h3><p>Leia em voz alta e tente traduzir antes de virar o card.</p></div>
+            </div>
+            <div class="flip-grid" id="phrases"></div>
+          </div>
+          <aside class="card english-side reveal">
+            <div class="panel-head"><div><h3>Mini rotina de inglês</h3><p>Escolha uma tarefa por sessão.</p></div><span class="pill pill-violet">+15 XP</span></div>
+            <div class="task-list" id="englishTasks"></div>
+            <div class="sentence-box">
+              <label for="englishSentence" class="notes-label"><i data-icon="pen"></i>Uma frase que você criou hoje</label>
+              <div class="input-row">
+                <input type="text" id="englishSentence" placeholder="Ex.: I am learning Rust…" autocomplete="off">
+                <button class="btn btn-primary btn-sm" data-action="save-sentence">Salvar</button>
+              </div>
+              <ul class="sentence-list" id="sentenceList"></ul>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ================= ACHIEVEMENTS ================= -->
+      <section class="view" id="view-achievements" data-view="achievements" aria-labelledby="h-achievements">
+        <div class="page-head reveal">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-dot"></span>Achievement system</div>
+            <h1 id="h-achievements" class="display split">Suas <em>conquistas.</em></h1>
+            <p class="lede">Marcos desbloqueados por consistência e prática.</p>
+          </div>
+        </div>
+
+        <div class="ach-top">
+          <article class="card stage-card reveal">
+            <div class="stage stage-trophy" data-stage="achievements">
+              <div class="stage-fallback"><div class="fallback-note"><i data-icon="trophy"></i><span>Visualização 3D indisponível neste dispositivo.</span></div></div>
+              <div class="stage-hud">
+                <div class="hud-title"><span class="eyebrow">Hall of fame</span><strong><span data-count id="trophyCount">0</span> de 9 medalhas</strong></div>
+                <div class="hud-hint"><i data-icon="move"></i>Arraste para girar</div>
+              </div>
+            </div>
+          </article>
+          <div class="ach-side">
+            <div class="card spot stat reveal" style="--accent:#ffc46b"><span class="stat-glow"></span><div class="stat-top"><span class="stat-label">Desbloqueadas</span><span class="stat-ic"><i data-icon="trophy"></i></span></div><div class="stat-num"><span data-count id="badgeCount">0</span><small>/9</small></div><div class="stat-note">conquistas</div></div>
+            <div class="card spot stat reveal" style="--accent:#9d7bff"><span class="stat-glow"></span><div class="stat-top"><span class="stat-label">XP total</span><span class="stat-ic"><i data-icon="sparkle"></i></span></div><div class="stat-num"><span data-count id="badgeXP">0</span><small>XP</small></div><div class="stat-note">total de experiência</div></div>
+            <div class="card level-card reveal">
+              <div class="level-top">
+                <div class="level-emblem"><span id="achLevel">1</span></div>
+                <div><span class="stat-label">Nível atual</span><h3 id="achLevelTitle">Iniciante</h3></div>
+              </div>
+              <div class="bar"><span id="achLevelBar"></span></div>
+              <div class="level-foot"><span id="achLevelText">0 / 120 XP</span><span id="achStreak">0 dias de sequência</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="badge-grid reveal" id="badgeGrid"></div>
+
+        <article class="card journal-card reveal">
+          <div class="panel-head"><div><h3>Diário de evolução</h3><p>Escreva algo que você aprendeu, uma vitória ou um desafio.</p></div><span class="pill pill-cyan"><i data-icon="book"></i>Journal</span></div>
+          <textarea id="journal" placeholder="Hoje consegui entender…"></textarea>
+          <div class="journal-actions"><button class="btn btn-primary" data-action="save-journal"><i data-icon="pen"></i>Registrar entrada</button></div>
+          <ol class="journal-list" id="journalEntries"></ol>
+        </article>
+      </section>
+
+      <footer class="footer">CAREER OS · Seu progresso é armazenado localmente no navegador · Build 2026.12</footer>
+    </main>
+  </div>
+</div>
+
+<!-- Overlays -->
+<div class="tooltip3d" id="tooltip3d" role="status" aria-live="polite"></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-backdrop" data-action="close-modal"></div>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button class="modal-close icon-btn" data-action="close-modal" aria-label="Fechar"><i data-icon="x"></i></button>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<div class="palette" id="palette" hidden>
+  <div class="palette-backdrop" data-action="close-palette"></div>
+  <div class="palette-panel" role="dialog" aria-modal="true" aria-label="Paleta de comandos">
+    <div class="palette-input">
+      <i data-icon="search"></i>
+      <input id="paletteInput" type="text" placeholder="Ir para uma página, fase ou ação…" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="paletteList">
+      <kbd>esc</kbd>
+    </div>
+    <ul class="palette-list" id="paletteList" role="listbox"></ul>
+    <div class="palette-foot"><span><kbd>↑</kbd><kbd>↓</kbd> navegar</span><span><kbd>↵</kbd> abrir</span><span><kbd>esc</kbd> fechar</span></div>
+  </div>
+</div>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script src="assets/js/data.js" defer></script>
+<script src="assets/js/fx.js" defer></script>
+<script src="assets/js/scene.js" defer></script>
+<script src="assets/js/app.js" defer></script>
 </body>
 </html>

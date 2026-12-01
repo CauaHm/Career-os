@@ -1,12 +1,38 @@
 # Career OS — Dashboard de evolução profissional
 
-Dashboard interativo de estudos, checklist e roadmap (dezembro de 2026 a dezembro de 2027).
+Dashboard interativo de estudos, checklist e roadmap (dezembro de 2026 a dezembro de 2027),
+com interface 3D, animações e gamificação.
+
+## Destaques
+- **Career Core 3D** — núcleo de plasma (shader com ruído simplex) orbitado pelas 13 fases do roadmap.
+  Fases concluídas brilham em verde, a atual pulsa em ciano. Arraste para girar, clique numa fase para abri-la.
+- **Skill Crown 3D** — colunas hexagonais que crescem conforme o domínio de cada área.
+- **Hall of Fame 3D** — troféu metálico que ganha brilho a cada conquista, com medalhas em órbita.
+- Campo de estrelas em WebGL, aurora animada, bordas com spotlight que segue o cursor, botões magnéticos,
+  títulos com revelação palavra a palavra, contadores animados, confete e XP flutuante ao concluir tarefas.
+- Roadmap em linha do tempo com fases expansíveis, heatmap de consistência (26 semanas),
+  Pomodoro com anel de progresso, flip cards de inglês com pronúncia (Web Speech API),
+  paleta de comandos (`Ctrl/⌘ + K` ou `/`) e navegação por hash (`#/roadmap`, botão voltar funciona).
+- Responsivo, com dock inferior no celular, e respeita `prefers-reduced-motion`.
+  Sem WebGL, as cenas 3D caem para um fallback em CSS.
 
 ## Como usar
-- Abra `index.html` no navegador.
-- O progresso fica salvo localmente no navegador (`localStorage`).
-- Use a aba Roadmap para marcar tópicos.
-- Missão diária, Pomodoro, notas, English Lab e diário estão incluídos.
+- Abra `index.html` no navegador (ou sirva a pasta com qualquer servidor estático).
+- O progresso fica salvo localmente no navegador (`localStorage`, chave `careerOS`) —
+  progresso salvo pela versão anterior continua compatível.
+- Missão diária, Pomodoro, notas, English Lab, conquistas e diário estão incluídos.
+
+## Estrutura
+```
+index.html              marcação das páginas
+assets/css/styles.css   design system (tokens, componentes, responsivo)
+assets/js/data.js       conteúdo: roadmap, rotinas, skills, frases, conquistas, ícones
+assets/js/fx.js         micro-interações: confete, contadores, spotlight, tilt, som
+assets/js/scene.js      cenas 3D (Three.js carregado via import map do jsDelivr)
+assets/js/app.js        estado, renderização, navegação, timer, paleta de comandos
+```
+Não há etapa de build. O Three.js é carregado do CDN (`three@0.180.0`), então as cenas 3D precisam de internet;
+o resto do app funciona offline.
 
 ## Deploy na Vercel
 1. Crie um repositório GitHub e envie os arquivos deste projeto.
@@ -21,7 +47,3 @@ npm i -g vercel
 vercel
 ```
 Siga as instruções de login e deploy.
-
-## Arquivos
-- `index.html`: app completo.
-- `vercel.json`: configuração de site estático.

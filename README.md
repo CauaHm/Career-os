@@ -27,6 +27,8 @@ aponta as fases do roadmap para revisar. O histórico fica salvo: refaça ao fim
 - Roadmap em linha do tempo com fases expansíveis, heatmap de consistência (26 semanas),
   Pomodoro com anel de progresso, flip cards de inglês com pronúncia (Web Speech API),
   paleta de comandos (`Ctrl/⌘ + K` ou `/`) e navegação por hash (`#/roadmap`, botão voltar funciona).
+- Ícones 3D por fase (roadmap, hero, missão do dia, modal do desafio, tooltip do Career Core e paleta),
+  com flutuação, brilho conforme o estado da fase e inclinação no hover.
 - Responsivo, com dock inferior no celular, e respeita `prefers-reduced-motion`.
   Sem WebGL, as cenas 3D caem para um fallback em CSS.
 
@@ -45,6 +47,7 @@ assets/js/data.js       conteúdo: roadmap, rotinas, skills, frases, conquistas,
 assets/js/fx.js         micro-interações: confete, contadores, spotlight, tilt, som
 assets/js/scene.js      cenas 3D (Three.js carregado via import map do jsDelivr)
 assets/js/app.js        estado, renderização, navegação, timer, paleta de comandos
+assets/img/phases/      ícones 3D das fases (<id>.webp 320px e <id>-sm.webp 160px)
 ```
 Não há etapa de build. O Three.js é carregado do CDN (`three@0.180.0`), então as cenas 3D precisam de internet;
 o resto do app funciona offline.

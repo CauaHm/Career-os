@@ -23,6 +23,9 @@
   const ROADMAP_VERSION = 2;
   const svg = (name, cls = '') => `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${D.icons[name] || ''}</svg>`;
   const CHECK_SVG = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  /* Ícones 3D das fases (assets/img/phases/<id>.webp em 320px e <id>-sm.webp em 160px). */
+  const artSrc = (i, small) => `assets/img/phases/${D.months[i].id}${small ? '-sm' : ''}.webp`;
+  const artImg = (i, sizes, cls = '') => `<img class="${cls}" src="${artSrc(i, true)}" srcset="${artSrc(i, true)} 160w, ${artSrc(i)} 320w" sizes="${sizes}" alt="" loading="lazy" decoding="async" width="160" height="160">`;
 
   /* =======================================================================
      Estado
@@ -250,6 +253,7 @@
             <h3>${esc(m.title)}</h3>
             <p>${esc(m.desc)}</p>
           </div>
+          <div class="phase-art" aria-hidden="true" style="--d:${i}">${artImg(i, '(max-width: 680px) 64px, 92px')}</div>
           <div class="phase-status">
             <span class="tag" data-phase-tag>${done}/${m.tasks.length}</span>
             <button class="icon-btn phase-toggle" data-action="toggle-phase" data-i="${i}" aria-expanded="${open}" aria-controls="phase-body-${i}" aria-label="Expandir fase ${m.phase}">${svg('chevron')}</button>
@@ -376,6 +380,12 @@
     [1, 'Roadmap concluído', 'Você completou todas as fases. Celebre — e defina a próxima grande meta.']
   ];
 
+  function setArt(img, i) {
+    if (!img || img._phase === i) return;
+    img._phase = i;
+    img.src = artSrc(i);
+  }
+
   function renderChrome(M) {
     const m = D.months[M.active];
     setText('#phaseChipText', `Fase ${m.phase} · ${m.title}`);
@@ -393,6 +403,10 @@
     setText('#heroTitle', stage[1]);
     setText('#heroDesc', stage[2]);
     setText('#heroPhase', `${D.months[M.active].phase} / ${D.months.length}`);
+    setText('#heroPhaseTitle', D.months[M.active].title);
+    setText('#heroPhaseMeta', `Fase ${D.months[M.active].phase} · ${M.phases[M.active].done}/${M.phases[M.active].total} tópicos`);
+    setArt($('#heroPhaseArt'), M.active);
+    $('#heroPhaseBtn').dataset.i = M.active;
     setText('#heroLevel', `Lv ${M.lvl.level}`);
     setText('#heroNextLv', `${M.lvl.need - M.lvl.into} XP`);
     setW($('#heroXpBar'), M.lvl.ratio);
@@ -466,6 +480,7 @@
     setText('#dailyWeekday', wd.charAt(0).toUpperCase() + wd.slice(1));
     setText('#dailyMonth', d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }));
     setText('#dailyPhaseTag', `Fase ${m.phase} · ${m.title}`);
+    setArt($('#dailyArt'), M.active);
     setText('#dailyTopic', p.topic);
     setText('#dailyInstruction', p.instruction);
     setText('#dailyChallenge', p.challenge);
@@ -497,6 +512,7 @@
       if (!card) return;
       card.classList.toggle('is-complete', p.complete);
       card.classList.toggle('is-current', i === M.active && !p.complete);
+      card.classList.toggle('has-progress', p.done > 0);
       setText(card.querySelector('[data-phase-tag]'), p.complete ? '✓ Concluída' : `${p.done}/${p.total}`);
       setW(card.querySelector('[data-phase-bar]'), p.ratio);
       const chl = card.querySelector('[data-ch-label]');
@@ -564,7 +580,7 @@
   function sceneData(M) {
     return {
       progress: M.progress,
-      phases: M.phases.map((p, i) => Object.assign({}, p, { current: i === M.active, phase: D.months[i].phase, month: D.months[i].month, title: D.months[i].title })),
+      phases: M.phases.map((p, i) => Object.assign({}, p, { current: i === M.active, phase: D.months[i].phase, month: D.months[i].month, title: D.months[i].title, art: artSrc(i, true) })),
       skills: M.skills.map(s => ({ label: s.label, color: s.color, ratio: s.ratio, done: s.done, total: s.total })),
       skillsAvg: M.skillsAvg,
       badges: D.badges.map((b, i) => ({ title: b.title, desc: b.desc, unlocked: M.badges[i] }))
@@ -712,6 +728,7 @@
     const m = D.months[i];
     const done = !!(state.monthChallenges && state.monthChallenges[m.id]);
     openModal(`
+      <div class="modal-art" aria-hidden="true"><img src="${artSrc(i)}" alt="" width="320" height="320" decoding="async"></div>
       <div class="eyebrow"><span class="eyebrow-dot"></span>Monthly challenge · ${esc(m.month)}</div>
       <h2 class="modal-title" id="modalTitle">${esc(m.title)}</h2>
       <p class="modal-lede">${esc(m.challenge)}</p>
@@ -756,7 +773,7 @@
       { group: 'Ações', label: 'Abrir desafio do mês atual', icon: 'zap', run: () => openChallenge(activeMonth()) },
       { group: 'Ações', label: 'Fazer check-up técnico', icon: 'target', run: () => { showView('skills'); setTimeout(startQuiz, 250); } },
       { group: 'Ações', label: 'Escrever no diário', icon: 'pen', run: () => { showView('achievements'); setTimeout(() => { const j = $('#journal'); j.scrollIntoView({ behavior: 'smooth', block: 'center' }); j.focus({ preventScroll: true }); }, 200); } },
-      ...D.months.map((m, i) => ({ group: 'Fases', label: `Fase ${m.phase} · ${m.title}`, hint: m.month, icon: 'flag', run: () => openPhase(i) }))
+      ...D.months.map((m, i) => ({ group: 'Fases', label: `Fase ${m.phase} · ${m.title}`, hint: m.month, icon: 'flag', img: artSrc(i, true), run: () => openPhase(i) }))
     ];
   }
 
@@ -786,7 +803,7 @@
     let html = '', group = '';
     palItems.forEach((c, i) => {
       if (c.group !== group) { group = c.group; html += `<li class="palette-group" role="presentation">${esc(group)}</li>`; }
-      html += `<li class="palette-item${i === 0 ? ' active' : ''}" role="option" id="pal-${i}" data-pal="${i}" aria-selected="${i === 0}">${svg(c.icon)}<span>${esc(c.label)}</span>${c.hint ? `<small>${esc(c.hint)}</small>` : ''}</li>`;
+      html += `<li class="palette-item${i === 0 ? ' active' : ''}" role="option" id="pal-${i}" data-pal="${i}" aria-selected="${i === 0}">${c.img ? `<img class="pal-img" src="${c.img}" alt="" width="26" height="26" decoding="async">` : svg(c.icon)}<span>${esc(c.label)}</span>${c.hint ? `<small>${esc(c.hint)}</small>` : ''}</li>`;
     });
     list.innerHTML = html;
     $('#paletteInput').setAttribute('aria-activedescendant', 'pal-0');

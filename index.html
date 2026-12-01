@@ -136,6 +136,11 @@
               <div class="eyebrow">Seu status atual</div>
               <h2 id="heroTitle">Construindo fundamentos</h2>
               <p id="heroDesc" class="hero-desc">Comece pelos fundamentos. Cada missão concluída aumenta sua experiência e aproxima você do próximo nível.</p>
+              <button class="hero-phase" id="heroPhaseBtn" data-action="goto-phase" data-i="0">
+                <span class="hero-phase-art"><img id="heroPhaseArt" alt="" width="160" height="160" decoding="async"></span>
+                <span class="hero-phase-text"><small id="heroPhaseMeta">Fase 01</small><b id="heroPhaseTitle">—</b></span>
+                <i data-icon="arrowUR"></i>
+              </button>
               <div class="hero-meta">
                 <div><span class="meta-label">Fase atual</span><strong id="heroPhase">01 / 13</strong></div>
                 <div><span class="meta-label">Nível</span><strong id="heroLevel">Lv 1</strong></div>
@@ -246,8 +251,9 @@
                 <span class="date-num" id="dailyDateNum">01</span>
                 <span class="date-meta"><b id="dailyWeekday">—</b><small id="dailyMonth">—</small></span>
               </div>
-              <span class="tag tag-cyan" id="dailyPhaseTag">Fase 01</span>
+              <div class="mission-art" aria-hidden="true"><img id="dailyArt" alt="" width="320" height="320" decoding="async"></div>
             </div>
+            <span class="tag tag-cyan mission-tag" id="dailyPhaseTag">Fase 01</span>
             <div class="eyebrow">Today's protocol</div>
             <h2 class="mission-title" id="dailyTopic">—</h2>
             <p class="mission-desc" id="dailyInstruction"></p>

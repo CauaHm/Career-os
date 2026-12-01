@@ -728,6 +728,41 @@ textarea { min-height: 110px; resize: vertical; line-height: 1.6; }
 .phase-foot > div .ic { color: var(--amber); }
 .phase-foot .done-label { color: var(--green); font: 500 10.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
 
+/* Ícones 3D das fases */
+@keyframes art-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+@keyframes art-glow { 0%, 100% { filter: drop-shadow(0 8px 18px rgba(94, 240, 255, .3)); } 50% { filter: drop-shadow(0 0 28px rgba(94, 240, 255, .8)); } }
+.phase-art { flex: 0 0 92px; width: 92px; height: 92px; margin: -16px 0 -16px 4px; pointer-events: none; animation: art-float 6s ease-in-out infinite; animation-delay: calc(var(--d, 0) * -.45s); }
+.phase-art img { display: block; width: 100%; height: 100%; object-fit: contain; opacity: .78; filter: saturate(.5) brightness(.8); transition: transform .7s var(--spring), filter .6s, opacity .6s; }
+.phase.has-progress .phase-art img, .phase:hover .phase-art img { opacity: 1; filter: drop-shadow(0 10px 22px rgba(94, 240, 255, .3)); }
+.phase.is-complete .phase-art img { opacity: 1; filter: drop-shadow(0 8px 22px rgba(109, 255, 176, .45)); }
+.phase.is-current .phase-art img { opacity: 1; animation: art-glow 3.2s ease-in-out infinite; }
+.phase:hover .phase-art img { transform: translateY(-4px) rotate(-6deg) scale(1.1); }
+
+.hero-phase {
+  display: flex; align-items: center; gap: 14px; width: 100%; max-width: 440px; margin-top: 20px;
+  padding: 8px 16px 8px 8px; border-radius: 18px; text-align: left; cursor: pointer; color: var(--text);
+  border: 1px solid rgba(94, 240, 255, .18);
+  background: linear-gradient(110deg, rgba(94, 240, 255, .08), rgba(157, 123, 255, .05) 60%, transparent);
+  transition: border-color .3s, transform .4s var(--ease), box-shadow .4s;
+}
+.hero-phase:hover { border-color: rgba(94, 240, 255, .4); transform: translateY(-2px); box-shadow: 0 14px 34px -18px rgba(94, 240, 255, .6); }
+.hero-phase-art { width: 64px; height: 64px; flex: 0 0 64px; display: grid; place-items: center; }
+.hero-phase-art img { width: 118%; height: 118%; object-fit: contain; animation: art-float 5s ease-in-out infinite; filter: drop-shadow(0 6px 16px rgba(94, 240, 255, .45)); transition: transform .6s var(--spring); }
+.hero-phase:hover .hero-phase-art img { transform: rotate(-8deg) scale(1.08); }
+.hero-phase-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.hero-phase-text small { font: 500 10px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); }
+.hero-phase-text b { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-phase > .ic { width: 16px; height: 16px; color: var(--muted); transition: transform .3s var(--ease), color .3s; }
+.hero-phase:hover > .ic { color: var(--cyan); transform: translate(2px, -2px); }
+
+.mission-art { width: 156px; height: 156px; flex: 0 0 156px; margin: -22px -12px -40px 0; pointer-events: none; }
+.mission-art img { display: block; width: 100%; height: 100%; object-fit: contain; animation: art-float 6s ease-in-out infinite; filter: drop-shadow(0 16px 32px rgba(94, 240, 255, .38)); }
+.mission-tag { display: flex; width: fit-content; margin-bottom: 18px; }
+
+.modal-art { width: 124px; height: 124px; margin: -10px 0 6px -10px; pointer-events: none; }
+.modal-art img { display: block; width: 100%; height: 100%; object-fit: contain; animation: art-float 5s ease-in-out infinite; filter: drop-shadow(0 14px 30px rgba(94, 240, 255, .42)); }
+.pal-img { width: 26px; height: 26px; flex: 0 0 26px; object-fit: contain; margin: -4px -3px -4px -5px; }
+
 /* =========================================================================
    Skills
    ========================================================================= */
@@ -962,6 +997,9 @@ textarea { min-height: 110px; resize: vertical; line-height: 1.6; }
   opacity: 0; transition: opacity .2s;
 }
 .tooltip3d.show { opacity: 1; }
+.tooltip3d.has-img { display: grid; grid-template-columns: 58px minmax(0, 1fr); column-gap: 12px; align-items: start; max-width: 300px; }
+.tooltip3d.has-img > * { grid-column: 2; }
+.tooltip3d.has-img .tt-img { grid-column: 1; grid-row: 1 / span 5; align-self: center; width: 58px; height: 58px; object-fit: contain; filter: drop-shadow(0 4px 12px rgba(94, 240, 255, .4)); }
 .tt-kicker { display: block; font: 500 10px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--tt); }
 .tooltip3d strong { display: block; font-size: 14px; margin: 4px 0 2px; letter-spacing: -.01em; }
 .tt-meta { display: block; font-size: 12px; color: var(--text-2); }
@@ -1112,7 +1150,7 @@ textarea { min-height: 110px; resize: vertical; line-height: 1.6; }
   .day b { font-size: 15px; }
   .heatmap { gap: 3px; }
   .date-num { font-size: 72px; }
-  .mission-top { flex-direction: column; }
+  .mission-art { width: 104px; height: 104px; flex-basis: 104px; margin: -10px -8px -16px 0; }
   .quest-grid { grid-template-columns: 1fr; }
   .focus-card { padding: 20px; }
   .timeline { padding-left: 0; }
@@ -1121,6 +1159,9 @@ textarea { min-height: 110px; resize: vertical; line-height: 1.6; }
   .phase-head { padding: 16px; gap: 12px; flex-wrap: wrap; }
   .phase-title { flex-basis: calc(100% - 60px); }
   .phase-title h3 { font-size: 17px; }
+  .phase-title { padding-right: 56px; }
+  .phase-art { position: absolute; top: 6px; right: 8px; width: 66px; height: 66px; margin: 0; }
+  .hero-phase-text b { font-size: 13.5px; }
   .phase-status { width: 100%; justify-content: space-between; }
   .phase-inner, .phase-bar { margin-left: 16px; margin-right: 16px; }
   .task-grid { grid-template-columns: 1fr; }

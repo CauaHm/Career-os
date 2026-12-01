@@ -25,6 +25,7 @@
   const CHECK_SVG = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   /* Ícones 3D das fases (assets/img/phases/<id>.webp em 320px e <id>-sm.webp em 160px). */
   const artSrc = (i, small) => `assets/img/phases/${D.months[i].id}${small ? '-sm' : ''}.webp`;
+  const badgeArt = (i, small) => `assets/img/badges/${D.badges[i].id}${small ? '-sm' : ''}.webp`;
   const artImg = (i, sizes, cls = '') => `<img class="${cls}" src="${artSrc(i, true)}" srcset="${artSrc(i, true)} 160w, ${artSrc(i)} 320w" sizes="${sizes}" alt="" loading="lazy" decoding="async" width="160" height="160">`;
 
   /* =======================================================================
@@ -212,7 +213,7 @@
     const dur = o.duration || 3200;
     el.style.setProperty('--dur', dur + 'ms');
     if (o.color) el.style.setProperty('--t', o.color);
-    el.innerHTML = `<span class="toast-ic">${svg(o.icon || 'check')}</span><div><b>${esc(title)}</b>${msg ? `<span>${esc(msg)}</span>` : ''}</div>`;
+    el.innerHTML = `<span class="toast-ic${o.img ? ' has-img' : ''}">${o.img ? `<img src="${o.img}" alt="" width="40" height="40">` : svg(o.icon || 'check')}</span><div><b>${esc(title)}</b>${msg ? `<span>${esc(msg)}</span>` : ''}</div>`;
     wrap.appendChild(el);
     while (wrap.children.length > 3) wrap.firstChild.remove();
     setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, dur);
@@ -327,7 +328,7 @@
     $('#badgeGrid').innerHTML = D.badges.map((b, i) => `
       <article class="badge tilt" data-badge="${i}">
         <span class="badge-shine" aria-hidden="true"></span>
-        <div class="badge-medal">${svg(b.icon)}</div>
+        <div class="badge-medal" style="--d:${i}"><img src="${badgeArt(i, true)}" srcset="${badgeArt(i, true)} 160w, ${badgeArt(i)} 320w" sizes="(max-width: 680px) 84px, 112px" alt="" loading="lazy" decoding="async" width="160" height="160"><span class="badge-lock">${svg('lock')}</span></div>
         <strong>${esc(b.title)}</strong>
         <small>${esc(b.desc)}</small>
         <span class="badge-state" data-badge-state></span>
@@ -583,7 +584,7 @@
       phases: M.phases.map((p, i) => Object.assign({}, p, { current: i === M.active, phase: D.months[i].phase, month: D.months[i].month, title: D.months[i].title, art: artSrc(i, true) })),
       skills: M.skills.map(s => ({ label: s.label, color: s.color, ratio: s.ratio, done: s.done, total: s.total })),
       skillsAvg: M.skillsAvg,
-      badges: D.badges.map((b, i) => ({ title: b.title, desc: b.desc, unlocked: M.badges[i] }))
+      badges: D.badges.map((b, i) => ({ title: b.title, desc: b.desc, unlocked: M.badges[i], art: badgeArt(i, true) }))
     };
   }
 
@@ -609,10 +610,10 @@
       if (on && !a.badges[i]) {
         const bd = D.badges[i];
         setTimeout(() => {
-          toast('Conquista desbloqueada!', bd.title, { icon: 'trophy', color: '#ffc46b', duration: 4200 });
+          toast('Conquista desbloqueada!', bd.title, { icon: 'trophy', img: badgeArt(i, true), color: '#ffc46b', duration: 4200 });
           FX.celebrate(1);
           const el = $(`#badgeGrid .badge[data-badge="${i}"]`);
-          if (el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+          if (el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 1500); }
         }, 350);
       }
     });

@@ -1007,7 +1007,10 @@
     const hitGeo = new THREE.SphereGeometry(0.42, 8, 8);
     const hitMat = new THREE.MeshBasicMaterial({ visible: false });
     const lockedMat = new THREE.MeshPhysicalMaterial({ color: '#1a2036', metalness: 0.4, roughness: 0.45, transparent: true, opacity: 0.75, envMapIntensity: 0.5 });
-    const medalMat = new THREE.MeshPhysicalMaterial({ color: '#ffcf6b', metalness: 1, roughness: 0.22, clearcoat: 0.8, envMapIntensity: 1.6, emissive: '#ff9d3b', emissiveIntensity: 0.18 });
+    // Medalha desbloqueada: moeda escura com aro dourado e o ícone 3D da conquista nas duas faces
+    const medalMat = new THREE.MeshPhysicalMaterial({ color: '#161c31', metalness: 0.7, roughness: 0.28, clearcoat: 1, envMapIntensity: 1.2, emissive: '#ff9d3b', emissiveIntensity: 0.06 });
+    const faceGeo = new THREE.PlaneGeometry(0.52, 0.52);
+    const loader = new THREE.TextureLoader();
     const rimLocked = new THREE.MeshBasicMaterial({ color: '#2f3858' });
     const rimGold = new THREE.MeshBasicMaterial({ color: '#ffe3a1' });
     const medals = [];
@@ -1021,9 +1024,15 @@
       const gl = ctx.sprite(new THREE.Color('#ffc46b'), 1.1, 0);
       const hit = new THREE.Mesh(hitGeo, hitMat);
       hit.userData.i = i;
-      g.add(gl, disc, rim, hit);
+      const faceMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
+      const faceIn = new THREE.Mesh(faceGeo, faceMat);
+      faceIn.position.z = 0.045;
+      const faceOut = new THREE.Mesh(faceGeo, faceMat);
+      faceOut.position.z = -0.045;
+      faceOut.rotation.y = Math.PI;
+      g.add(gl, disc, rim, faceIn, faceOut, hit);
       ring.add(g);
-      medals.push({ g, disc, rim, gl, hit, unlocked: false, hover: 0, info: null, pop: 1 });
+      medals.push({ g, baseQ: g.quaternion.clone(), disc, rim, gl, hit, faceMat, art: null, unlocked: false, hover: 0, info: null, pop: 1 });
     }
 
     // Faíscas
@@ -1052,7 +1061,12 @@
         m.unlocked = b.unlocked;
         m.disc.material = b.unlocked ? medalMat : lockedMat;
         m.rim.material = b.unlocked ? rimGold : rimLocked;
+        if (b.art && m.art !== b.art) {
+          m.art = b.art;
+          loader.load(b.art, tex => { tex.colorSpace = THREE.SRGBColorSpace; m.faceMat.map = tex; m.faceMat.needsUpdate = true; });
+        }
         m.info = {
+          img: b.art,
           key: 'badge-' + i,
           kicker: b.unlocked ? 'Conquista desbloqueada' : 'Conquista bloqueada',
           title: b.title,
@@ -1090,7 +1104,10 @@
         const popS = m.pop < 1 ? 1 + Math.sin(m.pop * Math.PI) * 0.8 : 1;
         m.g.scale.setScalar(Math.max(0.001, appear) * (1 + m.hover * 0.35) * popS);
         m.g.position.y = Math.sin(time * 1.4 + i) * 0.08;
-        m.disc.rotation.z = time * (m.unlocked ? 1.2 : 0.2);
+        // balança como moeda (sem girar no próprio plano, para o ícone não ficar de cabeça para baixo)
+        m.g.quaternion.copy(m.baseQ);
+        m.g.rotateY(Math.sin(time * 1.3 + i * 0.7) * (m.unlocked ? 0.45 : 0.2));
+        m.faceMat.opacity = damp(m.faceMat.opacity, m.unlocked && m.faceMat.map ? 1 : 0, 4, dt);
         m.gl.material.opacity = m.unlocked ? 0.55 + Math.sin(time * 2 + i) * 0.15 : 0;
       });
       sparks.material.uniforms.uTime.value = time;

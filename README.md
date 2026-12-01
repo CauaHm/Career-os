@@ -29,6 +29,8 @@ aponta as fases do roadmap para revisar. O histórico fica salvo: refaça ao fim
   paleta de comandos (`Ctrl/⌘ + K` ou `/`) e navegação por hash (`#/roadmap`, botão voltar funciona).
 - Ícones 3D por fase (roadmap, hero, missão do dia, modal do desafio, tooltip do Career Core e paleta),
   com flutuação, brilho conforme o estado da fase e inclinação no hover.
+- Ícones 3D das conquistas: em cinza com cadeado enquanto bloqueadas, com animação de revelação ao
+  desbloquear, no aviso de conquista e nas faces das medalhas do troféu 3D.
 - Responsivo, com dock inferior no celular, e respeita `prefers-reduced-motion`.
   Sem WebGL, as cenas 3D caem para um fallback em CSS.
 
@@ -48,6 +50,7 @@ assets/js/fx.js         micro-interações: confete, contadores, spotlight, tilt
 assets/js/scene.js      cenas 3D (Three.js carregado via import map do jsDelivr)
 assets/js/app.js        estado, renderização, navegação, timer, paleta de comandos
 assets/img/phases/      ícones 3D das fases (<id>.webp 320px e <id>-sm.webp 160px)
+assets/img/badges/      ícones 3D das conquistas (mesmo esquema de tamanhos)
 ```
 Não há etapa de build. O Three.js é carregado do CDN (`three@0.180.0`), então as cenas 3D precisam de internet;
 o resto do app funciona offline.

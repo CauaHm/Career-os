@@ -942,14 +942,18 @@ textarea { min-height: 110px; resize: vertical; line-height: 1.6; }
   transition: transform .25s ease-out, border-color .4s, box-shadow .4s;
   transform-style: preserve-3d;
 }
-.badge-medal {
-  width: 70px; height: 70px; margin: 0 auto 16px; border-radius: 50%; display: grid; place-items: center;
-  background: radial-gradient(circle at 32% 28%, #2b3254, #0f1220 75%);
-  border: 1px solid var(--line-2); color: #4c5578;
-  box-shadow: inset 0 -6px 14px rgba(0, 0, 0, .35);
-  transform: translateZ(40px);
-}
-.badge-medal .ic { width: 28px; height: 28px; }
+.badge-medal { position: relative; width: 112px; height: 112px; margin: -10px auto 10px; display: grid; place-items: center; transform: translateZ(40px); }
+.badge-medal::before { content: ""; position: absolute; inset: 8%; border-radius: 50%; background: radial-gradient(circle, rgba(255, 196, 107, .3), rgba(255, 140, 60, .08) 45%, transparent 70%); opacity: 0; transition: opacity .8s; }
+.badge-medal img { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; opacity: .5; filter: grayscale(1) brightness(.5) contrast(1.15); transition: filter .9s var(--ease), opacity .9s, transform .7s var(--spring); }
+.badge-lock { position: absolute; right: 10%; bottom: 8%; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: var(--muted); background: #10131f; border: 1px solid var(--line-2); box-shadow: 0 4px 12px rgba(0, 0, 0, .5); }
+.badge-lock .ic { width: 13px; height: 13px; }
+.badge.unlocked .badge-lock { display: none; }
+.badge.unlocked .badge-medal::before { opacity: 1; }
+.badge.unlocked .badge-medal img { opacity: 1; filter: drop-shadow(0 10px 22px rgba(255, 160, 60, .45)); animation: art-float 5.5s ease-in-out infinite; animation-delay: calc(var(--d, 0) * -.6s); }
+.badge.unlocked:hover .badge-medal img { transform: scale(1.08) rotate(-6deg); }
+.badge:not(.unlocked):hover .badge-medal img { opacity: .75; filter: grayscale(.6) brightness(.75); }
+.badge.pop .badge-medal img { animation: badge-reveal 1.3s var(--ease) both; }
+@keyframes badge-reveal { 0% { transform: scale(.6); filter: grayscale(1) brightness(.5); } 45% { transform: scale(1.18); filter: brightness(2) drop-shadow(0 0 30px rgba(255, 196, 107, .9)); } 100% { transform: none; filter: drop-shadow(0 10px 22px rgba(255, 160, 60, .45)); } }
 .badge strong { display: block; font-size: 14.5px; letter-spacing: -.01em; transform: translateZ(20px); }
 .badge small { display: block; font-size: 12px; color: var(--muted); margin-top: 4px; transform: translateZ(14px); }
 .badge-state { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; font: 500 10px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 5px 9px; border-radius: 99px; border: 1px solid var(--line); }
@@ -961,7 +965,6 @@ textarea { min-height: 110px; resize: vertical; line-height: 1.6; }
   mix-blend-mode: color-dodge; opacity: 0; transition: opacity .4s;
 }
 .badge.unlocked { border-color: rgba(255, 196, 107, .3); background: radial-gradient(80% 60% at 50% 0%, rgba(255, 196, 107, .12), transparent 70%), var(--surface); }
-.badge.unlocked .badge-medal { color: #3a2204; border-color: rgba(255, 230, 170, .5); background: radial-gradient(circle at 32% 25%, #fff6d6, #ffcf6b 38%, #d98b2b 85%); box-shadow: 0 0 34px rgba(255, 196, 107, .45), inset 0 -6px 12px rgba(120, 60, 0, .35), inset 0 3px 6px rgba(255, 255, 255, .6); }
 .badge.unlocked .badge-state { color: var(--amber); border-color: rgba(255, 196, 107, .3); background: rgba(255, 196, 107, .07); }
 .badge.unlocked .badge-shine { opacity: .14; }
 .badge.unlocked:hover .badge-shine { opacity: 1; }
@@ -1019,6 +1022,8 @@ textarea { min-height: 110px; resize: vertical; line-height: 1.6; }
 .toast.out { animation: toast-out .4s var(--ease) both; }
 .toast-ic { width: 34px; height: 34px; flex: 0 0 34px; border-radius: 11px; display: grid; place-items: center; color: var(--t, var(--cyan)); background: color-mix(in srgb, var(--t, var(--cyan)) 14%, transparent); }
 .toast-ic .ic { width: 17px; height: 17px; }
+.toast-ic.has-img { width: 44px; height: 44px; flex-basis: 44px; background: none; overflow: visible; }
+.toast-ic.has-img img { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 4px 12px rgba(255, 170, 70, .5)); animation: badge-reveal 1.1s var(--ease) both; }
 .toast b { display: block; font-size: 13.5px; }
 .toast span { color: var(--text-2); font-size: 12.5px; }
 .toast::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--t, var(--cyan)); transform-origin: left; animation: toast-timer var(--dur, 3s) linear forwards; opacity: .7; }
@@ -1179,7 +1184,7 @@ textarea { min-height: 110px; resize: vertical; line-height: 1.6; }
   .stage-trophy { min-height: 360px; }
   .badge-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .badge { padding: 20px 12px 16px; }
-  .badge-medal { width: 56px; height: 56px; }
+  .badge-medal { width: 84px; height: 84px; margin-top: -6px; }
   .modal-panel { padding: 24px 20px; border-radius: 22px; }
   .palette { padding-top: 70px; }
 }

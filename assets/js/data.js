@@ -77,15 +77,15 @@
 
   /* `test` recebe o modelo calculado em app.js. */
   const badges = [
-    { icon: "seed", title: "Primeiro passo", desc: "Concluir sua primeira missão", test: s => s.done >= 1 },
-    { icon: "puzzle", title: "Problem solver", desc: "Concluir 10 tarefas", test: s => s.done >= 10 },
-    { icon: "zap", title: "Ritmo constante", desc: "Registrar atividade em 5 dias", test: s => s.streak >= 5 },
-    { icon: "target", title: "Autoconhecimento", desc: "Fazer o primeiro check-up técnico", test: s => s.assessments >= 1 },
-    { icon: "bookOpen", title: "Knowledge builder", desc: "Concluir 50 tarefas", test: s => s.done >= 50 },
-    { icon: "wrench", title: "Maker", desc: "Concluir um desafio mensal", test: s => s.monthCh >= 1 },
-    { icon: "globe", title: "Language learner", desc: "Registrar 5 práticas de inglês", test: s => s.english >= 5 },
-    { icon: "flag", title: "Roadmap explorer", desc: "Concluir uma fase", test: s => s.phasesDone >= 1 },
-    { icon: "rocket", title: "Level up", desc: "Concluir 100 tarefas", test: s => s.done >= 100 }
+    { id: "first-step", icon: "seed", title: "Primeiro passo", desc: "Concluir sua primeira missão", test: s => s.done >= 1 },
+    { id: "problem-solver", icon: "puzzle", title: "Problem solver", desc: "Concluir 10 tarefas", test: s => s.done >= 10 },
+    { id: "streak", icon: "zap", title: "Ritmo constante", desc: "Registrar atividade em 5 dias", test: s => s.streak >= 5 },
+    { id: "checkup", icon: "target", title: "Autoconhecimento", desc: "Fazer o primeiro check-up técnico", test: s => s.assessments >= 1 },
+    { id: "knowledge", icon: "bookOpen", title: "Knowledge builder", desc: "Concluir 50 tarefas", test: s => s.done >= 50 },
+    { id: "maker", icon: "wrench", title: "Maker", desc: "Concluir um desafio mensal", test: s => s.monthCh >= 1 },
+    { id: "language", icon: "globe", title: "Language learner", desc: "Registrar 5 práticas de inglês", test: s => s.english >= 5 },
+    { id: "explorer", icon: "flag", title: "Roadmap explorer", desc: "Concluir uma fase", test: s => s.phasesDone >= 1 },
+    { id: "level-up", icon: "rocket", title: "Level up", desc: "Concluir 100 tarefas", test: s => s.done >= 100 }
   ];
 
   /* Check-up técnico: banco de perguntas por área (= valor de `month.skill`).

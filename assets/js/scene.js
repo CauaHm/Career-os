@@ -452,7 +452,9 @@
         return;
       }
       tip.style.setProperty('--tt', info.color || '#5ef0ff');
+      tip.classList.toggle('has-img', !!info.img);
       tip.innerHTML =
+        (info.img ? `<img class="tt-img" src="${esc(info.img)}" alt="" width="64" height="64">` : '') +
         `<span class="tt-kicker">${esc(info.kicker)}</span><strong>${esc(info.title)}</strong>` +
         (info.meta ? `<span class="tt-meta">${esc(info.meta)}</span>` : '') +
         (info.bar != null ? `<span class="tt-bar"><i style="width:${Math.round(info.bar * 100)}%"></i></span>` : '') +
@@ -659,10 +661,11 @@
         n.info = {
           key: 'phase-' + i,
           kicker: `Fase ${p.phase} · ${p.month}`,
+          img: p.art,
           title: p.title,
           meta: p.complete ? 'Fase concluída ✓' : `${p.done}/${p.total} tópicos${p.current ? ' · fase atual' : ''}`,
           bar: p.ratio,
-          color: '#' + n.target.getHexString(),
+          color: n.status === 'locked' ? '#8f9bc4' : '#' + n.target.getHexString(),
           cta: 'Clique para abrir no roadmap',
           onClick: () => window.dispatchEvent(new CustomEvent('career:open-phase', { detail: i }))
         };

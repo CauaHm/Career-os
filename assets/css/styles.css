@@ -1200,3 +1200,22 @@ textarea { min-height: 110px; resize: vertical; line-height: 1.6; }
   .split .w > span { transform: none; }
   .glow-border::before { animation: none; }
 }
+
+/* =========================================================================
+   Modo leve (celulares e telas de toque): menos trabalho para a GPU.
+   Desfoque de vidro sobre um fundo animado obriga o navegador a recalcular
+   o desfoque a cada quadro; no celular trocamos por fundos opacos e paramos
+   as animações infinitas de elementos grandes.
+   ========================================================================= */
+@media (max-width: 760px), (pointer: coarse) {
+  .topbar, .dock-nav, .toast, .tooltip3d, .palette-panel, .modal-backdrop, .palette-backdrop { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .topbar { background: rgba(9, 11, 20, .96); }
+  .dock-nav { background: rgba(9, 11, 20, .97); }
+  .toast { background: rgba(12, 14, 26, .98); }
+  .modal-backdrop, .palette-backdrop { background: rgba(3, 4, 10, .82); }
+  .aurora span { animation: none !important; will-change: auto; }
+  .phase-art, .badge.unlocked .badge-medal img, .next-topic .nt-art img, .mission-art img { animation: none !important; }
+  .phase.is-current .phase-art img { animation: none !important; }
+  .booted .view.in .reveal { animation-name: rise-lite; animation-duration: .6s; animation-delay: calc(var(--i, 0) * 40ms); }
+}
+@keyframes rise-lite { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }

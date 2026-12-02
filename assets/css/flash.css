@@ -104,3 +104,27 @@
 .fc-drop-prog[hidden], .fc-drop-text[hidden] { display: none; }
 .fc-grade.suggest { box-shadow: 0 0 0 2px currentColor, 0 10px 30px -10px currentColor; transform: translateY(-2px); }
 .fc-grade.g1.suggest { color: #ff7a8f; } .fc-grade.g3.suggest { color: var(--green); }
+
+/* nuvem */
+.fc-transfer { display: flex; align-items: center; gap: 12px; padding: 12px 16px; margin-bottom: 18px; border-radius: 16px; border: 1px solid rgba(94, 240, 255, .3); background: rgba(94, 240, 255, .06); }
+.fc-transfer[hidden] { display: none; }
+.fc-transfer-ic { width: 36px; height: 36px; flex: 0 0 36px; display: grid; place-items: center; border-radius: 10px; color: var(--cyan); background: rgba(94, 240, 255, .1); }
+.fc-transfer-ic .ic { width: 18px; height: 18px; animation: fc-cloud 1.6s ease-in-out infinite; }
+@keyframes fc-cloud { 50% { transform: translateY(-2px); opacity: .7; } }
+.fc-transfer-msg { font: 500 12px var(--mono); color: var(--text-2); }
+.fc-badge.cloud { display: inline-flex; align-items: center; gap: 4px; color: var(--cyan); border-color: rgba(94, 240, 255, .3); background: rgba(94, 240, 255, .06); }
+.fc-badge.cloud .ic { width: 12px; height: 12px; }
+.fc-badge.partial { color: #c9b8ff; border-color: rgba(157, 123, 255, .35); background: rgba(157, 123, 255, .08); }
+.fc-cloud-list { margin-bottom: 14px; padding: 14px; border-radius: 16px; border: 1px dashed rgba(94, 240, 255, .35); background: rgba(94, 240, 255, .03); display: flex; flex-direction: column; gap: 10px; }
+.fc-cloud-title { display: flex; align-items: center; gap: 8px; font: 600 11px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); }
+.fc-cloud-title .ic { width: 15px; height: 15px; }
+.fc-cloud-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fc-cloud-row b { display: block; font-size: 15px; }
+.fc-cloud-row small { font: 500 11.5px var(--mono); color: var(--muted); }
+.fc-note { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 14px; font-size: 13px; line-height: 1.55; color: var(--text-2); }
+.fc-note .ic { width: 16px; height: 16px; flex: 0 0 16px; margin-top: 2px; color: var(--cyan); }
+@media (max-width: 860px) {
+  .fc-cloud-row { flex-direction: column; align-items: stretch; }
+  .fc-cloud-row .btn { justify-content: center; }
+  .fc-deck-actions { flex-wrap: wrap; }
+}

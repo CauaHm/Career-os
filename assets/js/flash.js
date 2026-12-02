@@ -454,6 +454,13 @@
     const newAll = rowsData.reduce((n, r) => n + (r.c ? r.c.neu : 0), 0);
     const anki = rowsData.filter(r => r.d.source === 'anki');
     const builtin = rowsData.filter(r => r.d.source === 'builtin');
+    const code = App().syncCode();
+    const idx = code ? await loadCloudIndex() : null;
+    const localIds = new Set(anki.map(r => r.d.id));
+    const remote = idx && idx.decks ? idx.decks.filter(e => !localIds.has(e.id)) : [];
+    const cloudIds = new Set(idx && idx.decks ? idx.decks.map(e => e.id) : []);
+    anki.forEach(r => { r.inCloud = cloudIds.has(r.d.id) || (!idx && !!r.d.cloudAt); r.sync = !!code && !(idx && idx.error); });
+    if (!root || App().current() !== 'flash' || session) return;
     root.innerHTML = `
       <div class="page-head reveal">
         <div>
@@ -468,9 +475,18 @@
         <div class="fc-stat"><b>${todayN}</b><span>feitas hoje</span></div>
         <div class="fc-stat"><b>${f.total}</b><span>revisões no total</span></div>
       </div>
+      <div class="fc-transfer" id="fcTransfer" ${transfer ? '' : 'hidden'}>
+        <span class="fc-transfer-ic">${svg('cloud')}</span>
+        <span class="fc-drop-prog"><span class="fc-drop-bar"><span style="width:${transfer ? Math.round((transfer.p || 0) * 100) : 0}%"></span></span><small class="fc-transfer-msg">${transfer ? esc(transfer.msg) : ''}</small></span>
+      </div>
       <section class="fc-sec reveal">
         <div class="fc-sec-head"><h2>${svg('database')}Seus baralhos do Anki</h2></div>
-        ${anki.length ? `<div class="fc-decks">${anki.map(deckRow).join('')}</div>` : `<p class="fc-empty">Nenhum baralho importado ainda. Importe abaixo: o áudio gravado por pessoas reais, as imagens e o visual das cartas vêm junto.</p>`}
+        ${anki.length ? `<div class="fc-decks">${anki.map(deckRow).join('')}</div>` : `<p class="fc-empty">Nenhum baralho importado neste dispositivo. Importe abaixo: o áudio gravado por pessoas reais, as imagens e o visual das cartas vêm junto.</p>`}
+        ${remote.length ? `<div class="fc-cloud-list"><div class="fc-cloud-title">${svg('cloud')}Na nuvem, ainda não baixados aqui</div>${remote.map(e => `
+          <div class="fc-cloud-row"><div><b>${esc(e.name)}</b><small>${e.count} cartas · ${fmtMB(e.mediaBytes || 0)} de áudio e imagens</small></div>
+          <button class="btn btn-primary btn-sm" data-action="fc-download" data-deck="${esc(e.id)}" ${transfer ? 'disabled' : ''}>${svg('cloud')}Baixar</button></div>`).join('')}</div>` : ''}
+        ${!code && anki.length ? `<p class="fc-note">${svg('cloud')}Para estudar estes baralhos no celular, ative a sincronização (toque no avatar, no canto superior direito) e depois toque em <b>Enviar para a nuvem</b>.</p>` : ''}
+        ${idx && idx.error === 'off' ? `<p class="fc-note">${svg('cloud')}A nuvem ainda não está configurada no servidor; os baralhos ficam só neste dispositivo.</p>` : ''}
         ${importBox()}
       </section>
       <section class="fc-sec reveal">
@@ -489,14 +505,16 @@
     $$('.reveal', root).forEach((el, i) => el.style.setProperty('--i', i));
   }
 
-  function deckRow({ d, c, err }) {
+  function deckRow({ d, c, err, inCloud, sync }) {
     const total = c ? c.total : 0;
+    const cloudBtn = d.source === 'anki' && sync && !inCloud
+      ? `<button class="btn btn-ghost" data-action="fc-upload" data-deck="${esc(d.id)}" ${transfer ? 'disabled' : ''}>${svg('cloud')}Enviar para a nuvem</button>` : '';
     const pct = c && total ? Math.round(c.seen / total * 100) : 0;
     const can = c && (c.neu + c.learn + c.rev) > 0;
     return `
       <article class="fc-deck${d.source === 'builtin' ? ' builtin' : ''}">
         <div class="fc-deck-main">
-          <div class="fc-deck-title"><b>${esc(d.name)}</b><span class="fc-badge">${d.source === 'builtin' ? 'Career OS' : 'Anki'}</span></div>
+          <div class="fc-deck-title"><b>${esc(d.name)}</b><span class="fc-badge">${d.source === 'builtin' ? 'Career OS' : 'Anki'}</span>${inCloud ? `<span class="fc-badge cloud">${svg('cloud')}na nuvem</span>` : ''}${d.partial ? `<span class="fc-badge partial">baixando mídia…</span>` : ''}</div>
           ${d.desc ? `<p class="fc-deck-desc">${esc(d.desc)}</p>` : ''}
           ${err ? `<p class="fc-deck-desc err">Não foi possível carregar este baralho.</p>` : `
           <div class="fc-counts"><span class="n" title="Novas hoje">${c.neu} novas</span><span class="l" title="Aprendendo">${c.learn} aprendendo</span><span class="r" title="Para revisar">${c.rev} revisar</span></div>
@@ -504,6 +522,7 @@
           <small class="fc-meta">${c.seen} de ${total} cartas já vistas · ${pct}%</small>`}
         </div>
         <div class="fc-deck-actions">
+          ${cloudBtn}
           <button class="btn ${can ? 'btn-primary' : 'btn-ghost'}" data-action="fc-study" data-deck="${esc(d.id)}" ${c ? '' : 'disabled'}>${svg('play')}${can ? 'Estudar' : 'Em dia'}</button>
           <button class="icon-btn" data-action="fc-settings" data-deck="${esc(d.id)}" aria-label="Opções do baralho ${esc(d.name)}">${svg('gear')}</button>
         </div>
@@ -525,7 +544,7 @@
           <li><b>AnkiDroid:</b> no baralho, toque nos três pontos → Exportar → Pacote de baralho (.apkg) com mídia.</li>
           <li><b>Baralhos prontos:</b> em ankiweb.net/shared, busque por <i>"4000 Essential English Words"</i>, <i>"English frequency"</i> ou <i>"Oxford 3000"</i>. Baixe o .apkg e importe aqui.</li>
         </ol>
-        <p>Cartas, imagens e áudios ficam salvos <b>neste dispositivo</b>. O progresso sincroniza: importe o mesmo arquivo no celular e no PC e as revisões continuam de onde pararam.</p>
+        <p>Com a sincronização ligada, toque em <b>Enviar para a nuvem</b> no baralho e depois em <b>Baixar</b> no outro dispositivo: cartas, áudios e imagens vão juntos, e o progresso continua de onde parou. Importar no computador e baixar no celular é o caminho mais leve.</p>
       </details>`;
   }
 
@@ -542,7 +561,9 @@
       if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
       const r = await window.CareerAnki.importFile(file, set);
       invalidate();
-      App().toast('Baralho importado', `${r.cards} cartas${r.media ? ` e ${r.media} arquivos de mídia` : ''}.`, { icon: 'database', color: '#6dffb0', duration: 4500 });
+      App().toast('Baralho importado', `${r.cards} cartas${r.media ? ` e ${r.media} arquivos de mídia` : ''}.${App().syncCode() ? ' Enviando para a nuvem…' : ''}`, { icon: 'database', color: '#6dffb0', duration: 4500 });
+      /* Com a sincronização ligada, já disponibiliza para os outros dispositivos. */
+      if (App().syncCode()) setTimeout(async () => { for (const d of r.decks) await uploadDeck(d.id); }, 300);
     } catch (e) {
       console.error(e);
       App().toast('Não foi possível importar', e && e.message ? e.message : 'Arquivo inválido.', { icon: 'x', color: '#ff7a8f', duration: 6000 });
@@ -567,6 +588,7 @@
         ${d.source === 'builtin' ? `<label class="data-row check-inline"><input type="checkbox" id="fcRev" ${c.rev ? 'checked' : ''}> Criar também cartas inversas (português → inglês)</label>` : ''}
         <label class="data-row check-inline"><input type="checkbox" id="fcAuto" ${c.auto ? 'checked' : ''}> Tocar o áudio automaticamente</label>
       </div>
+      ${d.source === 'anki' && App().syncCode() ? `<div class="data-sec"><h3>Nuvem</h3><p>${d.cloudAt ? 'Este baralho está na nuvem e pode ser baixado nos outros dispositivos.' : 'Envie para baixar nos outros dispositivos (cartas, áudios e imagens).'}</p><div class="data-row"><button class="btn btn-ghost" data-action="fc-upload" data-deck="${esc(id)}">${svg('cloud')}${d.cloudAt ? 'Enviar de novo' : 'Enviar para a nuvem'}</button>${d.cloudAt ? `<button class="btn btn-ghost btn-danger" data-action="fc-uncloud" data-deck="${esc(id)}">Remover da nuvem</button>` : ''}</div></div>` : ''}
       ${d.source === 'anki' ? `<div class="data-sec"><h3>Remover baralho</h3><p>Apaga as cartas e a mídia deste dispositivo. O progresso continua salvo: se importar de novo, ele volta.</p><button class="btn btn-ghost btn-danger" data-action="fc-delete" data-deck="${esc(id)}">${svg('x')}Remover baralho</button></div>` : ''}
       <div class="modal-actions"><button class="btn btn-ghost" data-action="close-modal">Cancelar</button><button class="btn btn-primary" data-action="fc-save-settings" data-deck="${esc(id)}">Salvar</button></div>`);
   }
@@ -587,6 +609,159 @@
     invalidate();
     App().closeModal();
     App().toast('Baralho removido', 'O progresso continua salvo.', { icon: 'x', color: '#ffc46b' });
+    renderHome();
+  }
+
+  /* ======================================================================
+     Baralhos na nuvem: enviar de um dispositivo, baixar nos outros
+     (usa o mesmo código de sincronização; ver api/decks.js)
+     ====================================================================== */
+  const PART = 3.5 * 1024 * 1024;
+  let transfer = null;        // { deck, kind: 'up'|'down', msg, p }
+  let cloudIndex = null;      // cache do índice da nuvem
+  async function deckApi(method, params, body, type) {
+    const code = App().syncCode();
+    if (!code) throw Object.assign(new Error('Sincronização desligada'), { status: 401 });
+    const qs = new URLSearchParams(params || {}).toString();
+    const r = await fetch('/api/decks' + (qs ? '?' + qs : ''), {
+      method, cache: 'no-store',
+      headers: Object.assign({ 'x-sync-code': code }, type ? { 'content-type': type } : {}),
+      body
+    });
+    if (!r.ok) { let j = {}; try { j = await r.json(); } catch (e) { /* ok */ } throw Object.assign(new Error(j.error || 'HTTP ' + r.status), { status: r.status }); }
+    return r;
+  }
+  const canGzip = typeof CompressionStream !== 'undefined' && typeof DecompressionStream !== 'undefined';
+  const gzip = async u8 => new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+  const gunzip = async buf => new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  const fmtMB = b => (b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toFixed(b < 10485760 ? 1 : 0).replace('.', ',') + ' MB');
+  function setTransfer(t) {
+    transfer = t;
+    const el = root && $('#fcTransfer', root);
+    if (!el) return;
+    el.hidden = !t;
+    if (t) {
+      $('.fc-transfer-msg', el).textContent = t.msg;
+      $('.fc-drop-bar span', el).style.width = Math.round((t.p || 0) * 100) + '%';
+    }
+  }
+  async function loadCloudIndex(force) {
+    if (!App().syncCode()) return (cloudIndex = null);
+    if (cloudIndex && !force) return cloudIndex;
+    try { cloudIndex = await (await deckApi('GET')).json(); } catch (e) { cloudIndex = { decks: [], error: e.status === 503 ? 'off' : 'net' }; }
+    return cloudIndex;
+  }
+
+  async function uploadDeck(id) {
+    if (transfer) return App().toast('Aguarde', 'Já há uma transferência em andamento.', { icon: 'cloud', color: '#ffc46b' });
+    const deck = (await FDB.all('decks')).find(d => d.id === id);
+    if (!deck) return;
+    const set = (msg, p) => setTransfer({ deck: id, kind: 'up', msg, p });
+    try {
+      set(`Preparando "${deck.name}"…`, 0.01);
+      const nts = await FDB.byDeck('notetypes', id);
+      const cards = await FDB.byDeck('cards', id);
+      const media = await FDB.byDeck('media', deck.mediaDeck || id);
+      /* cartas em partes de ~3,5 MB (comprimidas com gzip quando o navegador permite) */
+      const cardParts = [];
+      let cur = [], size = 0;
+      for (const c of cards) {
+        const n = JSON.stringify(c).length;
+        if (size + n > PART && cur.length) { cardParts.push(cur); cur = []; size = 0; }
+        cur.push(c); size += n;
+      }
+      if (cur.length) cardParts.push(cur);
+      /* mídia agrupada em pacotes de até ~3,5 MB */
+      const entries = [], bundles = [];
+      let bundle = [], bsize = 0, skipped = 0, mediaBytes = 0;
+      for (const m of media) {
+        const s = m.blob.size;
+        if (s > PART) { skipped++; continue; }
+        if (bsize + s > PART && bundle.length) { bundles.push(bundle); bundle = []; bsize = 0; }
+        const name = m.key.slice(m.key.indexOf('/') + 1);
+        entries.push({ n: name, b: bundles.length, o: bsize, s, t: m.blob.type });
+        bundle.push(m.blob); bsize += s; mediaBytes += s;
+      }
+      if (bundle.length) bundles.push(bundle);
+      const total = cardParts.length + bundles.length + 1;
+      let done = 0;
+      const tick = what => set(`Enviando "${deck.name}" · ${what}`, ++done / total);
+      for (let i = 0; i < cardParts.length; i++) {
+        let body = new TextEncoder().encode(JSON.stringify(cardParts[i]));
+        if (canGzip) body = await gzip(body);
+        await deckApi('PUT', { deck: id, file: 'c' + i }, body, 'application/octet-stream');
+        tick(`cartas ${i + 1}/${cardParts.length}`);
+      }
+      for (let i = 0; i < bundles.length; i++) {
+        await deckApi('PUT', { deck: id, file: 'm' + i }, new Blob(bundles[i]), 'application/octet-stream');
+        tick(`mídia ${i + 1}/${bundles.length} (${fmtMB(mediaBytes)})`);
+      }
+      const manifest = { v: 1, deck: { id, name: deck.name, count: deck.count, file: deck.file }, notetypes: nts, cardParts: cardParts.length, gz: canGzip, mediaParts: bundles.length, media: entries };
+      await deckApi('PUT', { deck: id, file: 'manifest.json' }, JSON.stringify(manifest), 'application/json');
+      await deckApi('POST', { deck: id, action: 'commit' }, JSON.stringify({ name: deck.name, count: deck.count, mediaBytes, parts: total }), 'application/json');
+      await FDB.put('decks', [Object.assign(deck, { cloudAt: Date.now() })]);
+      invalidate(); cloudIndex = null;
+      App().toast('Baralho na nuvem', `"${deck.name}" já pode ser baixado nos outros dispositivos.${skipped ? ` ${skipped} arquivo(s) grande(s) demais ficaram de fora.` : ''}`, { icon: 'cloud', color: '#5ef0ff', duration: 6000 });
+    } catch (e) {
+      console.error(e);
+      App().toast('Não foi possível enviar o baralho', e.status === 503 ? 'A sincronização na nuvem não está configurada.' : 'Verifique a conexão e tente de novo.', { icon: 'x', color: '#ff7a8f', duration: 6000 });
+    } finally {
+      setTransfer(null);
+      if (App().current() === 'flash' && !session) renderHome();
+    }
+  }
+
+  async function downloadDeck(id) {
+    if (transfer) return App().toast('Aguarde', 'Já há uma transferência em andamento.', { icon: 'cloud', color: '#ffc46b' });
+    const set = (msg, p) => setTransfer({ deck: id, kind: 'down', msg, p });
+    let name = id;
+    try {
+      set('Baixando a lista de cartas…', 0.01);
+      const man = await (await deckApi('GET', { deck: id, file: 'manifest.json' })).json();
+      name = man.deck.name;
+      const total = man.cardParts + man.mediaParts;
+      let done = 0;
+      await FDB.clearDeck(id);
+      await FDB.put('notetypes', man.notetypes);
+      for (let i = 0; i < man.cardParts; i++) {
+        let buf = new Uint8Array(await (await deckApi('GET', { deck: id, file: 'c' + i })).arrayBuffer());
+        if (man.gz) buf = await gunzip(buf);
+        await FDB.put('cards', JSON.parse(new TextDecoder().decode(buf)));
+        set(`"${name}" · cartas ${i + 1}/${man.cardParts}`, ++done / total);
+      }
+      /* As cartas já podem ser estudadas; a mídia continua chegando. */
+      await FDB.put('decks', [{ id, name, source: 'anki', count: man.deck.count, file: man.deck.file, importedAt: Date.now(), cloudAt: Date.now(), partial: man.mediaParts > 0 }]);
+      invalidate();
+      if (App().current() === 'flash' && !session) renderHome();
+      for (let i = 0; i < man.mediaParts; i++) {
+        const buf = await (await deckApi('GET', { deck: id, file: 'm' + i })).arrayBuffer();
+        const items = man.media.filter(m => m.b === i).map(m => ({ key: `${id}/${m.n}`, deck: id, blob: new Blob([buf.slice(m.o, m.o + m.s)], { type: m.t || '' }) }));
+        await FDB.putMedia(items);
+        set(`"${name}" · áudios e imagens ${i + 1}/${man.mediaParts}`, ++done / total);
+      }
+      const d = (await FDB.all('decks')).find(x => x.id === id);
+      if (d) { delete d.partial; await FDB.put('decks', [d]); }
+      invalidate();
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+      App().toast('Baralho baixado', `"${name}" está pronto neste dispositivo.`, { icon: 'cloud', color: '#6dffb0', duration: 4500 });
+    } catch (e) {
+      console.error(e);
+      App().toast('Download interrompido', 'Toque em "Baixar" de novo para continuar.', { icon: 'x', color: '#ff7a8f', duration: 6000 });
+    } finally {
+      setTransfer(null);
+      App().refresh();
+      if (App().current() === 'flash' && !session) renderHome();
+    }
+  }
+  async function removeCloud(id) {
+    try {
+      await deckApi('DELETE', { deck: id });
+      const d = (await FDB.all('decks')).find(x => x.id === id);
+      if (d) { delete d.cloudAt; await FDB.put('decks', [d]); }
+      invalidate(); cloudIndex = null;
+      App().toast('Removido da nuvem', 'Continua salvo neste dispositivo.', { icon: 'cloud', color: '#ffc46b' });
+    } catch (e) { App().toast('Não foi possível remover', 'Tente de novo.', { icon: 'x', color: '#ff7a8f' }); }
+    App().closeModal();
     renderHome();
   }
 
@@ -753,6 +928,7 @@
     const mins = Math.max(1, Math.round((Date.now() - s.startedAt) / MIN));
     const right = s.grades[2] + s.grades[3] + s.grades[4];
     App().refresh();
+    App().flushSync();
     if (!root) return;
     root.innerHTML = `
       <div class="fc-done">
@@ -772,6 +948,7 @@
     stopAudio();
     revokeUrls();
     App().refresh();
+    App().flushSync();
     if (done) App().toast('Progresso salvo', `${done} cartas revisadas.`, { icon: 'check', color: '#6dffb0' });
     renderHome();
   }
@@ -810,6 +987,9 @@
     'fc-grade': el => grade(+el.dataset.g),
     'fc-exit': () => exitStudy(),
     'fc-home': () => renderHome(),
+    'fc-upload': el => { App().closeModal(); uploadDeck(el.dataset.deck); renderHome(); },
+    'fc-download': el => downloadDeck(el.dataset.deck),
+    'fc-uncloud': el => removeCloud(el.dataset.deck),
     'fc-replay': () => { const h = $('#fcCard', root); if (h && h.shadowRoot && session) playSeq($$('button.snd', h.shadowRoot), session.deck); }
   };
 

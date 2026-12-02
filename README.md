@@ -39,14 +39,23 @@ dia seguinte e limite de cartas novas por dia por baralho. Atalhos: `Espaço` mo
   `anki21`/`anki2`), além de exportações em texto (`.txt`/`.csv`). Vêm junto: áudio gravado, imagens, o modelo
   e o CSS de cada tipo de nota (frente/verso, inversas, cloze, campo de digitar a resposta) e o progresso que já
   existia no Anki, se o pacote foi exportado com agendamento.
-- Cartas e mídia ficam no **IndexedDB** do dispositivo. O progresso fica em `state.flash` e vai junto na sincronização:
-  importe o mesmo arquivo no PC e no celular, e as revisões continuam de onde pararam.
+- Cartas e mídia ficam no **IndexedDB** do dispositivo. O progresso fica em `state.flash` e vai junto na sincronização.
+- **Baralhos na nuvem:** com a sincronização ligada, um baralho importado é enviado para o Vercel Blob
+  (`api/decks.js`: cartas em partes gzip e mídia agrupada em pacotes de até ~3,5 MB, por causa do limite de
+  4,5 MB das Functions). Nos outros dispositivos ele aparece em "Na nuvem" e é baixado com um toque, sem o arquivo.
+  Um baralho de ~200 MB vira umas 60 gravações, uma vez só.
 - O HTML das cartas importadas é higienizado com DOMPurify e exibido num Shadow DOM, então scripts de baralhos
   de terceiros não rodam e o CSS deles não afeta o app.
 - **Baralhos próprios:** `assets/flash/core.js` (cerca de 2.000 palavras mais usadas, com tradução e exemplo)
   e `assets/flash/phrases.js` (cerca de 300 frases de conversa, reuniões, Slack, code review, inglês técnico,
   entrevista e viagem). A pronúncia usa a voz do navegador; para áudio de pessoas reais, importe um baralho do Anki.
 - Bibliotecas de terceiros em `assets/vendor/` (JSZip, sql.js, fzstd, DOMPurify), carregadas só quando necessárias.
+
+## Desempenho no celular
+Em celulares e telas de toque o app entra em **modo leve** automaticamente: o campo de estrelas é desenhado
+uma vez (estático), as barras não usam desfoque de vidro, a aurora e os ícones flutuantes ficam parados e as
+cenas 3D usam menos resolução e sem antialias. O progresso é enviado para a nuvem agrupado (45 s sem
+mudanças, ao sair do app ou ao terminar uma sessão de flashcards), para ficar dentro do plano gratuito do Blob.
 
 ## Check-up técnico
 Na página **Skills**, um teste de 10 perguntas de múltipla escolha (2 de Rust + 1 de cada outra área,

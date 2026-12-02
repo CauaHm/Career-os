@@ -842,11 +842,14 @@
   let pendingImport = null;
 
   async function cloud(method, body) {
+    const payload = body ? JSON.stringify(body) : undefined;
     const r = await fetch('/api/sync', {
       method,
       headers: Object.assign({ 'x-sync-code': sync.code }, body ? { 'content-type': 'application/json' } : {}),
-      body: body ? JSON.stringify(body) : undefined,
-      cache: 'no-store'
+      body: payload,
+      cache: 'no-store',
+      /* keepalive deixa o envio terminar mesmo se o app for fechado (limite de 64 KB do navegador) */
+      keepalive: !!payload && payload.length < 60000
     });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) { const e = new Error(j.error || `HTTP ${r.status}`); e.status = r.status; throw e; }
@@ -857,12 +860,24 @@
     const el = $('#syncStatus');
     if (el) { el.textContent = text; el.className = 'sync-status ' + cls; }
   }
-  let pushTimer = null, pushing = false;
+  /* Envio agrupado: espera 45 s sem mudanças (estudando flashcards, uma carta por vez não vira
+     uma gravação por carta) e envia na hora ao sair/minimizar o app. Mantém o uso do plano
+     gratuito do Vercel Blob baixo. */
+  let pushTimer = null, pushing = false, pushPending = false;
   function scheduleCloudPush() {
     if (!canCloud || !sync.code || !sync.auto) return;
+    pushPending = true;
     clearTimeout(pushTimer);
-    pushTimer = setTimeout(() => cloudPush(true), 4000);
+    pushTimer = setTimeout(() => flushCloudPush(), 45000);
   }
+  function flushCloudPush() {
+    clearTimeout(pushTimer);
+    if (!pushPending || !canCloud || !sync.code || !sync.auto) return;
+    pushPending = false;
+    cloudPush(true);
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flushCloudPush(); });
+  addEventListener('pagehide', flushCloudPush);
   async function cloudPush(silent) {
     if (!sync.code || pushing) return;
     pushing = true;
@@ -873,6 +888,7 @@
       setSyncStatus(`Enviado · ${fmtWhen(sync.lastPush)}`, 'ok');
       if (!silent) toast('Progresso enviado', 'Disponível nos outros dispositivos.', { icon: 'cloud', color: '#5ef0ff' });
     } catch (e) {
+      pushPending = true;   // tenta de novo no próximo envio
       setSyncStatus(syncMsg(e), 'err');
       if (!silent) toast('Não foi possível enviar', syncMsg(e), { icon: 'x', color: '#ff7a8f' });
     } finally { pushing = false; }
@@ -1727,7 +1743,9 @@
   window.CareerApp = {
     state: () => state, persist, toast, svg, iso, refresh, openModal, closeModal,
     hydrate: hydrateIcons, go: v => showView(v), current: () => current,
-    logActivity: () => { logActivity(); persist(); }
+    logActivity: () => { logActivity(); persist(); },
+    flushSync: () => flushCloudPush(),
+    syncCode: () => (canCloud && sync.code ? sync.code : null)
   };
 
   init();

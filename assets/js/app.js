@@ -1691,6 +1691,9 @@
     setMode('focus');
     showView(parseHash(), { initial: true });
     boot();
+    if ('serviceWorker' in navigator && canCloud && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || 'serviceWorker' in navigator && /[?&]sw=1/.test(location.search)) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+    }
     if (canCloud && sync.code && sync.auto) setTimeout(() => cloudPull({ auto: true }), 1800);
     if (migratedLegacy) {
       persist();

@@ -7,7 +7,7 @@
 const crypto = require('crypto');
 
 const CODE_RE = /^[A-HJKMNP-Z2-9]{4}(-[A-HJKMNP-Z2-9]{4}){3}$/;
-const MAX_BYTES = 512 * 1024;
+const MAX_BYTES = 2 * 1024 * 1024; // progresso de flashcards de baralhos grandes cabe com folga
 const ACCESS = process.env.SYNC_BLOB_ACCESS === 'public' ? 'public' : 'private';
 
 const send = (res, status, body) => {

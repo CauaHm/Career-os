@@ -30,6 +30,24 @@ As lições ficam em `assets/lessons/<id-da-fase>.js` e são carregadas sob dema
 ele entra na **revisão espaçada** (1 → 7 → 30 dias), que aparece na missão do dia. A missão do dia e a visão geral
 mostram o **próximo tópico** do roadmap, e o tempo de Pomodoro é somado por fase.
 
+## Flashcards (repetição espaçada)
+Aba **Flashcards** (ou "Cards" no celular), com agendamento no estilo do Anki: passos de aprendizado (1 e 10 min),
+intervalos SM-2, botões **Errei / Difícil / Bom / Fácil** com o próximo intervalo, cartas irmãs adiadas para o
+dia seguinte e limite de cartas novas por dia por baralho. Atalhos: `Espaço` mostra a resposta, `1`–`4` avaliam e `R` repete o áudio.
+
+- **Importar do Anki:** `.apkg` e `.colpkg` (formato atual `anki21b`, comprimido com zstd, e os antigos
+  `anki21`/`anki2`), além de exportações em texto (`.txt`/`.csv`). Vêm junto: áudio gravado, imagens, o modelo
+  e o CSS de cada tipo de nota (frente/verso, inversas, cloze, campo de digitar a resposta) e o progresso que já
+  existia no Anki, se o pacote foi exportado com agendamento.
+- Cartas e mídia ficam no **IndexedDB** do dispositivo. O progresso fica em `state.flash` e vai junto na sincronização:
+  importe o mesmo arquivo no PC e no celular, e as revisões continuam de onde pararam.
+- O HTML das cartas importadas é higienizado com DOMPurify e exibido num Shadow DOM, então scripts de baralhos
+  de terceiros não rodam e o CSS deles não afeta o app.
+- **Baralhos próprios:** `assets/flash/core.js` (cerca de 2.000 palavras mais usadas, com tradução e exemplo)
+  e `assets/flash/phrases.js` (cerca de 300 frases de conversa, reuniões, Slack, code review, inglês técnico,
+  entrevista e viagem). A pronúncia usa a voz do navegador; para áudio de pessoas reais, importe um baralho do Anki.
+- Bibliotecas de terceiros em `assets/vendor/` (JSZip, sql.js, fzstd, DOMPurify), carregadas só quando necessárias.
+
 ## Check-up técnico
 Na página **Skills**, um teste de 10 perguntas de múltipla escolha (2 de Rust + 1 de cada outra área,
 sorteadas de um banco de 20) mede o nível por área. Cada resposta vem com explicação, e o resultado
@@ -74,6 +92,11 @@ assets/js/app.js        estado, renderização, navegação, timer, paleta, liç
 assets/js/widgets.js    visuais interativos das lições
 assets/css/learn.css    estilos das lições, widgets e modal de dados
 assets/lessons/         material de estudo, um arquivo por fase
+assets/js/flash.js      aba Flashcards: agendamento, sessão de estudo, exibição das cartas
+assets/js/anki.js       importador do Anki (carregado sob demanda)
+assets/css/flash.css    estilos da aba Flashcards
+assets/flash/           baralhos próprios (palavras e frases)
+assets/vendor/          bibliotecas de terceiros (ver README.md da pasta)
 assets/img/phases/      ícones 3D das fases (<id>.webp 320px e <id>-sm.webp 160px)
 assets/img/badges/      ícones 3D das conquistas (mesmo esquema de tamanhos)
 assets/img/app/         ícones do PWA e imagem de pré-visualização (og.jpg)

@@ -102,3 +102,5 @@
   .flash-slot .btn { display: none; }
 }
 .fc-drop-prog[hidden], .fc-drop-text[hidden] { display: none; }
+.fc-grade.suggest { box-shadow: 0 0 0 2px currentColor, 0 10px 30px -10px currentColor; transform: translateY(-2px); }
+.fc-grade.g1.suggest { color: #ff7a8f; } .fc-grade.g3.suggest { color: var(--green); }

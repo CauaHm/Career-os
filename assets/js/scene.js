@@ -299,8 +299,8 @@
      ======================================================================= */
   function createStage(THREE, RoomEnvironment) {
     const coarse = matchMedia('(pointer: coarse)').matches || matchMedia('(max-width: 760px)').matches;
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.6 : 2));
+    const renderer = new THREE.WebGLRenderer({ antialias: !coarse, alpha: true, powerPreference: coarse ? 'default' : 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, coarse ? 1.25 : 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
@@ -1138,11 +1138,14 @@
     const canvas = document.getElementById('bg-canvas');
     if (!canvas) return;
     const small = matchMedia('(max-width: 760px)').matches;
+    /* No celular o campo de estrelas é desenhado uma vez (estático): animá-lo em tela cheia,
+       com barras de vidro por cima, era o principal motivo de travadas. */
+    const lite = small || matchMedia('(pointer: coarse)').matches;
     let renderer;
     try {
       renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'low-power' });
     } catch (e) { return; }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, lite ? 1 : 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.setClearColor(0x000000, 0);
     const scene = new THREE.Scene();
@@ -1184,12 +1187,12 @@
       renderer.setSize(innerWidth, innerHeight, false);
       camera.aspect = innerWidth / innerHeight;
       camera.updateProjectionMatrix();
-      if (reduced) renderer.render(scene, camera);
+      if (reduced || lite) renderer.render(scene, camera);
     }
     size();
     addEventListener('resize', size);
 
-    if (reduced) { renderer.render(scene, camera); return; }
+    if (reduced || lite) { renderer.render(scene, camera); return; }
 
     const clock = new THREE.Clock();
     let t = 0;

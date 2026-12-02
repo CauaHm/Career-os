@@ -95,7 +95,8 @@ A sincronização usa o **Vercel Blob**. Sem ele, o resto do app funciona normal
 sincronização não está configurada.
 
 1. No painel da Vercel, abra o projeto → **Storage → Create → Blob** (store privado) e conecte ao projeto.
-   Isso cria a variável `BLOB_READ_WRITE_TOKEN`.
+   Isso cria a variável `BLOB_STORE_ID`, e a função autentica via OIDC da Vercel. Stores antigos que usam
+   `BLOB_READ_WRITE_TOKEN` também funcionam.
 2. Se o store for público, defina também `SYNC_BLOB_ACCESS=public`.
 3. Faça um novo deploy.
 

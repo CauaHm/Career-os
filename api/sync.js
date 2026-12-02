@@ -1,7 +1,8 @@
 /* Sincronização do Career OS entre dispositivos (Vercel Function + Vercel Blob).
    - O cliente manda o código de sincronização no header `x-sync-code`; ele nunca é guardado.
    - O blob fica em `sync/<sha256(código)>.json`.
-   - Requer um Blob store ligado ao projeto (variável BLOB_READ_WRITE_TOKEN).
+   - Requer um Blob store ligado ao projeto: BLOB_STORE_ID + OIDC (padrão atual da Vercel)
+     ou BLOB_READ_WRITE_TOKEN (stores antigos).
      SYNC_BLOB_ACCESS define o tipo do store: 'private' (padrão) ou 'public'. */
 const crypto = require('crypto');
 
@@ -28,9 +29,12 @@ module.exports = async (req, res) => {
   const pathname = `sync/${crypto.createHash('sha256').update('career-os:' + code).digest('hex')}.json`;
 
   const { put, get } = require('@vercel/blob');
+  // Com OIDC, a Vercel manda o token no header da requisição; repassamos explicitamente.
+  const oidc = req.headers['x-vercel-oidc-token'];
+  const auth = !process.env.BLOB_READ_WRITE_TOKEN && oidc ? { oidcToken: String(oidc) } : {};
   try {
     if (req.method === 'GET') {
-      const r = await get(pathname, { access: ACCESS, useCache: false });
+      const r = await get(pathname, { access: ACCESS, useCache: false, ...auth });
       if (!r || !r.stream) return send(res, 404, { error: 'not-found' });
       return send(res, 200, JSON.parse(await readStream(r.stream)));
     }
@@ -42,7 +46,7 @@ module.exports = async (req, res) => {
       const savedAt = Date.now();
       const json = JSON.stringify({ data, updatedAt: Number(body.updatedAt) || savedAt, savedAt });
       if (Buffer.byteLength(json) > MAX_BYTES) return send(res, 413, { error: 'too-large' });
-      await put(pathname, json, { access: ACCESS, contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60 });
+      await put(pathname, json, { access: ACCESS, contentType: 'application/json', addRandomSuffix: false, allowOverwrite: true, cacheControlMaxAge: 60, ...auth });
       return send(res, 200, { ok: true, savedAt });
     }
 
@@ -50,7 +54,7 @@ module.exports = async (req, res) => {
     return send(res, 405, { error: 'method-not-allowed' });
   } catch (e) {
     if (e && /not ?found/i.test(e.name || e.message || '')) return send(res, 404, { error: 'not-found' });
-    console.error('sync error', e && e.name);
+    console.error('sync error', e && e.name, e && e.message);
     return send(res, 500, { error: 'storage-error' });
   }
 };

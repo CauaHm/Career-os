@@ -228,16 +228,27 @@
     const special = { Tags: ctx.card.tags || '', Deck: ctx.deckName, Subdeck: (ctx.card.sub || '').split('::').pop() || ctx.deckName, Card: ctx.tmplName, Type: ctx.nt.name, CardFlag: '' };
     if (name in special) v = special[name];
     else { const i = ctx.nt.fields.indexOf(name); v = i >= 0 ? (ctx.card.f[i] || '') : ''; }
+    /* {{type:...}} sempre compara com o conteúdo ORIGINAL do campo (antes de outros filtros como "cloze"). */
+    if (filters.some(f => f.trim() === 'type')) {
+      const raw = String(v);
+      const hasCloze = /\{\{c\d+::/.test(raw);
+      let expected = raw;
+      if (hasCloze) {
+        expected = clozeRender(raw, ctx.card.ord + 1, 'a', true);
+        if (!stripHtml(expected).trim()) expected = clozeRender(raw, 1, 'a', true);   // nota com uma só lacuna
+      }
+      expected = stripHtml(expected).replace(/\s+/g, ' ').trim();
+      return ctx.side === 'q'
+        ? `<input class="type-ans" data-type-ans autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Digite a resposta">`
+        : `<div class="type-cmp" data-expected="${esc(expected)}"></div>`;
+    }
     for (let k = filters.length - 1; k >= 0; k--) {
       const f = filters[k].trim();
       if (f === 'text') v = esc(stripHtml(v));
       else if (f === 'cloze') v = clozeRender(v, ctx.card.ord + 1, ctx.side);
       else if (f === 'cloze-only') v = clozeRender(v, ctx.card.ord + 1, ctx.side, true);
       else if (f === 'hint') v = isEmpty(v) ? '' : `<details class="hint"><summary>Mostrar dica</summary>${v}</details>`;
-      else if (f === 'type') {
-        const expected = ctx.nt.kind === 1 ? stripHtml(clozeRender(v, ctx.card.ord + 1, 'a', true)) : stripHtml(v);
-        v = ctx.side === 'q' ? `<input class="type-ans" data-type-ans autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Digite a resposta">` : `<div class="type-cmp" data-expected="${esc(expected.trim())}"></div>`;
-      } else if (/^tts\b/.test(f)) {
+      else if (/^tts\b/.test(f)) {
         const lang = (f.split(/\s+/)[1] || 'en_US').replace('_', '-');
         v = `<button class="snd" data-tts="${esc(stripHtml(v))}" data-lang="${esc(lang)}" aria-label="Ouvir">▶</button>`;
       } else if (f === 'furigana') v = String(v).replace(/ ?([^ >]+?)\[(.+?)\]/g, '<ruby><rb>$1</rb><rt>$2</rt></ruby>');
@@ -690,7 +701,8 @@
     if (cmp) {
       const norm = v => v.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
       const exp = cmp.dataset.expected || '';
-      if (typedVal && typedVal.trim()) {
+      if (!exp) cmp.innerHTML = typedVal && typedVal.trim() ? `<span>${esc(typedVal)}</span>` : '';
+      else if (typedVal && typedVal.trim()) {
         typedOk = norm(typedVal) === norm(exp);
         cmp.innerHTML = `<div class="type-verdict ${typedOk ? 'ok' : 'bad'}">${typedOk ? '✓ Você acertou' : '✗ Não foi dessa vez'}</div><span class="${typedOk ? 'ok' : 'bad'}">${esc(typedVal)}</span>${typedOk ? '' : `<br>↓<br><span class="ok">${esc(exp)}</span>`}`;
       } else cmp.innerHTML = `<span class="ok">${esc(exp)}</span>`;

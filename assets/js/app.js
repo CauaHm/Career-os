@@ -11,8 +11,8 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const KEY = 'careerOS';
-  const VIEWS = ['dashboard', 'daily', 'roadmap', 'skills', 'english', 'flash', 'achievements', 'learn', 'review'];
-  const TITLES = { dashboard: 'Visão geral', daily: 'Missão do dia', roadmap: 'Roadmap', skills: 'Skills', english: 'English lab', flash: 'Flashcards', achievements: 'Conquistas', learn: 'Estudo', review: 'Revisão' };
+  const VIEWS = ['dashboard', 'daily', 'roadmap', 'skills', 'english', 'flash', 'achievements', 'learn', 'review', 'lab'];
+  const TITLES = { dashboard: 'Visão geral', daily: 'Missão do dia', roadmap: 'Roadmap', skills: 'Skills', english: 'English lab', flash: 'Flashcards', achievements: 'Conquistas', learn: 'Estudo', review: 'Revisão', lab: 'Laboratório' };
   const reduced = FX.reduced;
 
   const pad = n => String(n).padStart(2, '0');
@@ -131,7 +131,8 @@
     const flashReviews = (state.flash && state.flash.total) || 0;
     const mastered = Object.values(state.qz || {}).filter(r => r.b >= 4).length;
     const quizReviews = state.qsTotal || 0;
-    const xp = done * 20 + dailyTaskCount() * 10 + count(state.challengeChecks) * 50 + count(state.extraChecks) * 30 + english * 15 + monthCh * 50 + Math.floor(flashReviews / 5) + mastered * 15 + Math.floor(quizReviews / 5);
+    const labSolved = Object.values(state.lab || {}).filter(r => r.ok).length;
+    const xp = done * 20 + dailyTaskCount() * 10 + count(state.challengeChecks) * 50 + count(state.extraChecks) * 30 + english * 15 + monthCh * 50 + Math.floor(flashReviews / 5) + mastered * 15 + Math.floor(quizReviews / 5) + labSolved * 30;
     const st = streak();
     const phasesDone = phases.filter(p => p.complete).length;
     const skills = D.skillGroups.map(g => {
@@ -271,7 +272,7 @@
           <div class="task-grid">${m.tasks.map((t, k) => `<div class="task-item">${checkRow({ kind: 'road', attrs: `data-m="${i}" data-t="${k}"`, checked: !!state.checks[ck(i, k)], text: t })}<span class="qz-badge" data-qzb="${i}:${k}" hidden></span><button class="lesson-btn" data-action="open-lesson" data-m="${i}" data-t="${k}" title="Abrir material de estudo" aria-label="Abrir material: ${esc(t)}">${svg('bookOpen')}</button></div>`).join('')}</div>
           <div class="phase-quiz" data-pq="${i}">
             <div class="pq-stats"><span data-pq-master>0/${m.tasks.length} dominados</span><span data-pq-exam>Prova: —</span><span data-pq-due hidden></span></div>
-            <div class="pq-actions"><a class="btn btn-ghost btn-sm" href="#/exam/${m.id}">${svg('target')}Prova do módulo</a><a class="btn btn-primary btn-sm" href="#/review/${m.id}" data-pq-review>${svg('rotate')}Revisar módulo</a></div>
+            <div class="pq-actions"><a class="btn btn-ghost btn-sm" href="#/lab/${m.id}">${svg('code')}Laboratório <span data-pl-count></span></a><a class="btn btn-ghost btn-sm" href="#/exam/${m.id}">${svg('target')}Prova do módulo</a><a class="btn btn-primary btn-sm" href="#/review/${m.id}" data-pq-review>${svg('rotate')}Revisar módulo</a></div>
           </div>
           <div class="phase-foot">
             <div>${svg('zap')}<span>Desafio do mês <span class="done-label" data-ch-label hidden>· concluído</span></span></div>
@@ -658,6 +659,7 @@
     const r = location.hash.replace(/^#\/?/, '');
     if (/^learn\/[\w-]+\/\d+$/.test(r)) return r;
     if (/^(review(\/[\w-]+)?|exam\/[\w-]+)$/.test(r)) return r;
+    if (/^lab(\/[\w-]+(\/\d+)?)?$/.test(r)) return r;
     return VIEWS.includes(r) && r !== 'learn' ? r : 'dashboard';
   };
   let currentRoute = null;
@@ -677,6 +679,7 @@
     current = v;
     if (v === 'flash' && window.CareerFlash) window.CareerFlash.open($('#flashRoot'));
     if (v === 'review' && window.CareerQuiz) window.CareerQuiz.openRoute($('#reviewRoot'), route);
+    if (v === 'lab' && window.CareerLab) window.CareerLab.openRoute($('#labRoot'), route);
     if (v === 'daily') { renderFlashSlot(); renderQuizSlot(); }
     $$('.view').forEach(s => {
       const on = s.dataset.view === v;
@@ -690,7 +693,7 @@
     sec.classList.add('in');
 
     $$('.nav-item').forEach(b => {
-      const on = b.dataset.nav === (v === 'learn' || String(route).startsWith('exam') || /^review\//.test(route) ? 'roadmap' : v === 'review' ? 'daily' : v);
+      const on = b.dataset.nav === (v === 'learn' || v === 'lab' || String(route).startsWith('exam') || /^review\//.test(route) ? 'roadmap' : v === 'review' ? 'daily' : v);
       b.classList.toggle('active', on);
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
@@ -973,6 +976,7 @@
       { group: 'Ações', label: 'Backup e sincronização', icon: 'database', hint: 'dados', run: openData },
       { group: 'Ações', label: 'Estudar flashcards (Anki)', icon: 'layers', hint: 'cards', run: () => showView('flash') },
       { group: 'Ações', label: 'Revisão geral (repetição espaçada)', icon: 'rotate', hint: 'revisar', run: () => showView('review') },
+      { group: 'Ações', label: 'Laboratório (exercícios práticos com testes)', icon: 'code', hint: 'praticar', run: () => showView('lab') },
       { group: 'Ações', label: timer.running ? 'Pausar Pomodoro' : 'Iniciar Pomodoro', icon: 'timer', run: () => { showView('daily'); toggleTimer(); } },
       { group: 'Ações', label: 'Registrar prática de inglês', icon: 'check', run: englishCheckin },
       { group: 'Ações', label: 'Abrir desafio do mês atual', icon: 'zap', run: () => openChallenge(activeMonth()) },
@@ -1379,6 +1383,7 @@
           ${L.ex && L.ex.length ? sec('code', 'Exemplos', L.ex.map(e => `<div class="ex">${e.t ? `<h3>${esc(e.t)}</h3>` : ''}${codeBlock(e.code, e.lang || 'rust')}${e.n ? `<div class="ex-note">${md(e.n)}</div>` : ''}</div>`).join(''), 'reveal') : ''}
           ${L.key && L.key.length ? sec('check', 'Pontos-chave', `<ul class="keys">${L.key.map(k => `<li>${inlineMd(k)}</li>`).join('')}</ul>`, 'reveal') : ''}
           ${sec('target', 'Teste do tópico', `<div class="topic-quiz" data-topic-quiz></div>`, 'reveal')}
+          ${sec('code', 'Prática no laboratório', `<div data-topic-lab></div>`, 'reveal lab-sec')}
           ${L.links && L.links.length ? sec('globe', 'Para ir além', `<div class="links">${L.links.map(([label, url]) => { const inApp = url.startsWith('#/'); return `<a class="link-card${inApp ? ' in-app' : ''}" href="${esc(url)}"${inApp ? '' : ' target="_blank" rel="noopener"'}><span>${esc(label)}</span><small>${inApp ? 'Career OS' : esc(url.replace(/^https?:\/\//, '').split('/')[0])}</small>${svg(inApp ? 'book' : 'arrowUR')}</a>`; }).join('')}</div>`, 'reveal') : ''}`}
           <footer class="learn-foot card reveal">
             ${checkRow({ kind: 'road', attrs: `data-m="${m}" data-t="${t}"`, checked: done, text: 'Estudei e pratiquei este tópico', xp: 20 })}
@@ -1397,6 +1402,8 @@
     root.classList.remove('in'); void root.offsetWidth; root.classList.add('in');
     const tq = root.querySelector('[data-topic-quiz]');
     if (tq && window.CareerQuiz) window.CareerQuiz.mountTopic(tq, m, t);
+    const tl = root.querySelector('[data-topic-lab]');
+    if (tl && window.CareerLab) window.CareerLab.mountTopic(tl, m, t);
     loadLessons(D.months[next ? next.m : m].id);
   }
 
@@ -1446,6 +1453,8 @@
       for (let i = 0; i < D.months.length; i++) {
         const card = $('#phase-' + i);
         if (!card) continue;
+        const pl = card.querySelector('[data-pl-count]');
+        if (pl && window.CareerLab && card.classList.contains('open')) window.CareerLab.phaseCounts(i).then(c => { pl.textContent = c.total ? `${c.ok}/${c.total}` : ''; }).catch(() => {});
         const el = card.querySelector('[data-pq-due]');
         const btn = card.querySelector('[data-pq-review]');
         const any = D.months[i].tasks.some((_, k) => state.checks[ck(i, k)] || (state.qz || {})[ck(i, k)]);
@@ -1796,7 +1805,7 @@
     hydrate: hydrateIcons, go: v => showView(v), current: () => current,
     logActivity: () => { logActivity(); persist(); },
     flushSync: () => flushCloudPush(),
-    lessons: id => loadLessons(id), md: s => inlineMd(s), data: D,
+    lessons: id => loadLessons(id), md: s => inlineMd(s), mdBlock: s => md(s), data: D,
     syncCode: () => (canCloud && sync.code ? sync.code : null)
   };
 

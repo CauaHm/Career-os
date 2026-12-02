@@ -66,6 +66,23 @@ uma vez (estático), as barras não usam desfoque de vidro, a aurora e os ícone
 cenas 3D usam menos resolução e sem antialias. O progresso é enviado para a nuvem agrupado (45 s sem
 mudanças, ao sair do app ou ao terminar uma sessão de flashcards), para ficar dentro do plano gratuito do Blob.
 
+## Laboratório (exercícios práticos com testes)
+**56 exercícios** espalhados pelas 13 fases, numa IDE no navegador (`#/lab`, também na lição de cada tópico e
+no painel de cada fase): editor com destaque de sintaxe, números de linha, Tab/indentação automática, abas
+com o seu código e os testes (só leitura), console com ✓/✗ por teste, dica e solução de referência.
+`Ctrl/⌘ + Enter` roda os testes. O rascunho e o resultado sincronizam com o resto do progresso.
+
+- **Rust** (algoritmos, traits, sysfs, concorrência/tokio, gRPC, arquitetura, performance): o código do aluno,
+  os testes e um pequeno executor de testes viram um programa que roda no **Rust Playground** oficial,
+  via `api/run.js` (evita CORS; só o código do exercício é enviado). `tokio`, `serde` e `futures` estão disponíveis.
+- **Configuração** (regras udev, comandos git/Linux/tcpdump, `.proto`, Dockerfile, compose, GitHub Actions,
+  README e ADR): verificações automáticas do conteúdo, funcionam offline.
+- **JavaScript** (frontend): roda num Web Worker isolado no próprio navegador.
+
+Arquivos: `assets/js/lab-core.js` (monta e interpreta os testes, também usado na verificação),
+`assets/js/lab.js` (IDE e telas), `assets/css/lab.css` e `assets/lab/<fase>.js` (exercícios).
+Cada exercício foi verificado: a solução de referência passa em todos os testes e o código inicial falha.
+
 ## Check-up técnico
 Na página **Skills**, um teste de 10 perguntas de múltipla escolha (2 de Rust + 1 de cada outra área,
 sorteadas de um banco de 20) mede o nível por área. Cada resposta vem com explicação, e o resultado
@@ -111,6 +128,9 @@ assets/js/widgets.js    visuais interativos das lições
 assets/css/learn.css    estilos das lições, widgets e modal de dados
 assets/lessons/         material de estudo, um arquivo por fase
 assets/js/quiz.js       testes por tópico, prova do módulo e revisão espaçada de perguntas
+assets/js/lab.js        laboratório: IDE, execução e telas dos exercícios práticos
+assets/lab/             exercícios práticos por fase (Rust, JavaScript e configuração)
+api/run.js              executa os exercícios de Rust no Rust Playground
 assets/quiz/            perguntas extras por fase (4 por tópico)
 assets/js/flash.js      aba Flashcards: agendamento, sessão de estudo, exibição das cartas
 assets/js/anki.js       importador do Anki (carregado sob demanda)

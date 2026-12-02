@@ -26,9 +26,18 @@ botão de livro no roadmap, pela missão do dia ou pela paleta de comandos. Cada
 - **Exemplos** de código ligados ao seu contexto, com botão de copiar.
 - **Pontos-chave**, **teste rápido** com explicação e **links** para documentação oficial.
 
-As lições ficam em `assets/lessons/<id-da-fase>.js` e são carregadas sob demanda. Ao marcar um tópico como estudado,
-ele entra na **revisão espaçada** (1 → 7 → 30 dias), que aparece na missão do dia. A missão do dia e a visão geral
+As lições ficam em `assets/lessons/<id-da-fase>.js` e são carregadas sob demanda. A missão do dia e a visão geral
 mostram o **próximo tópico** do roadmap, e o tempo de Pomodoro é somado por fase.
+
+## Testes, provas e revisão espaçada
+- **Teste do tópico:** 5 perguntas com explicação no fim de cada lição (a da lição + 4 de `assets/quiz/<fase>.js`,
+  532 perguntas no total). Acertando 4 ou mais, o tópico fica **★ dominado**; a nota aparece ao lado do tópico no roadmap.
+- **Checklist do módulo:** cada fase mostra tópicos estudados, dominados, a nota da **prova do módulo**
+  (15 perguntas sorteadas entre todos os tópicos, com a lista do que revisar) e quantas perguntas vencem hoje.
+- **Revisão espaçada de perguntas:** toda pergunta respondida (ou de tópico marcado como estudado) entra num
+  agendamento estilo Anki: errou, volta na mesma sessão e no dia seguinte; acertou, você escolhe Difícil/Bom/Fácil e o
+  intervalo cresce. Botões **Revisar módulo** (`#/review/<fase>`) e **Revisão geral** (`#/review`, também na tela Hoje).
+  Até 12 perguntas novas por dia; as opções são embaralhadas a cada vez. Atalhos: `1`–`4` respondem, `Enter` avança.
 
 ## Flashcards (repetição espaçada)
 Aba **Flashcards** (ou "Cards" no celular), com agendamento no estilo do Anki: passos de aprendizado (1 e 10 min),
@@ -101,6 +110,8 @@ assets/js/app.js        estado, renderização, navegação, timer, paleta, liç
 assets/js/widgets.js    visuais interativos das lições
 assets/css/learn.css    estilos das lições, widgets e modal de dados
 assets/lessons/         material de estudo, um arquivo por fase
+assets/js/quiz.js       testes por tópico, prova do módulo e revisão espaçada de perguntas
+assets/quiz/            perguntas extras por fase (4 por tópico)
 assets/js/flash.js      aba Flashcards: agendamento, sessão de estudo, exibição das cartas
 assets/js/anki.js       importador do Anki (carregado sob demanda)
 assets/css/flash.css    estilos da aba Flashcards

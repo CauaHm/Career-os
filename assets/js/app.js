@@ -11,8 +11,8 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const KEY = 'careerOS';
-  const VIEWS = ['dashboard', 'daily', 'roadmap', 'skills', 'english', 'flash', 'achievements', 'learn'];
-  const TITLES = { dashboard: 'Visão geral', daily: 'Missão do dia', roadmap: 'Roadmap', skills: 'Skills', english: 'English lab', flash: 'Flashcards', achievements: 'Conquistas', learn: 'Estudo' };
+  const VIEWS = ['dashboard', 'daily', 'roadmap', 'skills', 'english', 'flash', 'achievements', 'learn', 'review'];
+  const TITLES = { dashboard: 'Visão geral', daily: 'Missão do dia', roadmap: 'Roadmap', skills: 'Skills', english: 'English lab', flash: 'Flashcards', achievements: 'Conquistas', learn: 'Estudo', review: 'Revisão' };
   const reduced = FX.reduced;
 
   const pad = n => String(n).padStart(2, '0');
@@ -129,7 +129,9 @@
     const english = count(state.english);
     const monthCh = count(state.monthChallenges);
     const flashReviews = (state.flash && state.flash.total) || 0;
-    const xp = done * 20 + dailyTaskCount() * 10 + count(state.challengeChecks) * 50 + count(state.extraChecks) * 30 + english * 15 + monthCh * 50 + Math.floor(flashReviews / 5);
+    const mastered = Object.values(state.qz || {}).filter(r => r.b >= 4).length;
+    const quizReviews = state.qsTotal || 0;
+    const xp = done * 20 + dailyTaskCount() * 10 + count(state.challengeChecks) * 50 + count(state.extraChecks) * 30 + english * 15 + monthCh * 50 + Math.floor(flashReviews / 5) + mastered * 15 + Math.floor(quizReviews / 5);
     const st = streak();
     const phasesDone = phases.filter(p => p.complete).length;
     const skills = D.skillGroups.map(g => {
@@ -142,7 +144,7 @@
     });
     const model = {
       total, done, progress, pct: Math.round(progress * 100), phases, active: activeMonth(),
-      xp, lvl: levelFor(xp), streak: st, english, monthCh, phasesDone, flashReviews,
+      xp, lvl: levelFor(xp), streak: st, english, monthCh, phasesDone, flashReviews, mastered,
       assessments: (state.assessments || []).length, checkup: lastCheckup(),
       nextIdx: phases.findIndex(p => !p.complete), skills,
       skillsAvg: skills.reduce((n, s) => n + s.ratio, 0) / skills.length
@@ -266,7 +268,11 @@
         <div class="phase-bar bar"><span data-phase-bar></span></div>
         <div class="phase-body" id="phase-body-${i}"><div><div class="phase-inner">
           <div class="phase-meta"><span><b>Foco</b>${esc(m.focus)}</span><span><b>Skill</b>${esc(m.skill)}</span><span data-phase-time hidden><b>Tempo</b><em></em></span><button class="phase-study" data-action="open-lesson" data-m="${i}" data-t="0">${svg('bookOpen')}Material de estudo</button></div>
-          <div class="task-grid">${m.tasks.map((t, k) => `<div class="task-item">${checkRow({ kind: 'road', attrs: `data-m="${i}" data-t="${k}"`, checked: !!state.checks[ck(i, k)], text: t })}<button class="lesson-btn" data-action="open-lesson" data-m="${i}" data-t="${k}" title="Abrir material de estudo" aria-label="Abrir material: ${esc(t)}">${svg('bookOpen')}</button></div>`).join('')}</div>
+          <div class="task-grid">${m.tasks.map((t, k) => `<div class="task-item">${checkRow({ kind: 'road', attrs: `data-m="${i}" data-t="${k}"`, checked: !!state.checks[ck(i, k)], text: t })}<span class="qz-badge" data-qzb="${i}:${k}" hidden></span><button class="lesson-btn" data-action="open-lesson" data-m="${i}" data-t="${k}" title="Abrir material de estudo" aria-label="Abrir material: ${esc(t)}">${svg('bookOpen')}</button></div>`).join('')}</div>
+          <div class="phase-quiz" data-pq="${i}">
+            <div class="pq-stats"><span data-pq-master>0/${m.tasks.length} dominados</span><span data-pq-exam>Prova: —</span><span data-pq-due hidden></span></div>
+            <div class="pq-actions"><a class="btn btn-ghost btn-sm" href="#/exam/${m.id}">${svg('target')}Prova do módulo</a><a class="btn btn-primary btn-sm" href="#/review/${m.id}" data-pq-review>${svg('rotate')}Revisar módulo</a></div>
+          </div>
           <div class="phase-foot">
             <div>${svg('zap')}<span>Desafio do mês <span class="done-label" data-ch-label hidden>· concluído</span></span></div>
             <button class="btn btn-ghost btn-sm" data-action="challenge" data-i="${i}">Ver desafio${svg('arrowUR')}</button>
@@ -526,6 +532,12 @@
       const tm = card.querySelector('[data-phase-time]');
       const mins = (state.focusLog || {})[D.months[i].id] || 0;
       if (tm) { tm.hidden = !mins; tm.querySelector('em').textContent = fmtMin(mins); }
+      if (window.CareerQuiz) {
+        D.months[i].tasks.forEach((_, k) => { const b = card.querySelector(`[data-qzb="${i}:${k}"]`); if (b) { const txt = window.CareerQuiz.topicBadge(i, k); b.hidden = !txt; b.textContent = txt; b.classList.toggle('master', txt.startsWith('★')); } });
+        const sm = window.CareerQuiz.phaseSummary(i);
+        setText(card.querySelector('[data-pq-master]'), `★ ${sm.mastered}/${sm.total} dominados`);
+        setText(card.querySelector('[data-pq-exam]'), sm.exam ? `Prova: ${sm.exam.b}%` : 'Prova: ainda não feita');
+      }
       const chip = $(`.rail-chip[data-i="${i}"]`);
       chip.classList.toggle('is-complete', p.complete);
       chip.classList.toggle('is-current', i === M.active);
@@ -537,6 +549,7 @@
       if (M.phases[i].complete) fill = i + 1;
       else { fill = i + M.phases[i].ratio; break; }
     }
+    refreshPhaseDue();
     const spine = $('#spineFill');
     if (spine) spine.style.height = (fill / M.phases.length * 100).toFixed(1) + '%';
   }
@@ -644,12 +657,14 @@
   const parseHash = () => {
     const r = location.hash.replace(/^#\/?/, '');
     if (/^learn\/[\w-]+\/\d+$/.test(r)) return r;
+    if (/^(review(\/[\w-]+)?|exam\/[\w-]+)$/.test(r)) return r;
     return VIEWS.includes(r) && r !== 'learn' ? r : 'dashboard';
   };
   let currentRoute = null;
 
   function showView(route, o = {}) {
     let v = String(route).split('/')[0];
+    if (v === 'exam') v = 'review';
     if (v === 'learn') {
       const [, pid, ti] = String(route).split('/');
       const m = D.months.findIndex(x => x.id === pid);
@@ -661,7 +676,8 @@
     if (v === 'learn') renderLesson();
     current = v;
     if (v === 'flash' && window.CareerFlash) window.CareerFlash.open($('#flashRoot'));
-    if (v === 'daily') renderFlashSlot();
+    if (v === 'review' && window.CareerQuiz) window.CareerQuiz.openRoute($('#reviewRoot'), route);
+    if (v === 'daily') { renderFlashSlot(); renderQuizSlot(); }
     $$('.view').forEach(s => {
       const on = s.dataset.view === v;
       s.classList.toggle('active', on);
@@ -674,7 +690,7 @@
     sec.classList.add('in');
 
     $$('.nav-item').forEach(b => {
-      const on = b.dataset.nav === (v === 'learn' ? 'roadmap' : v);
+      const on = b.dataset.nav === (v === 'learn' || String(route).startsWith('exam') || /^review\//.test(route) ? 'roadmap' : v === 'review' ? 'daily' : v);
       b.classList.toggle('active', on);
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
@@ -956,6 +972,7 @@
       ...nav.map(([v, l, ic]) => ({ group: 'Navegar', label: l, icon: ic, run: () => showView(v) })),
       { group: 'Ações', label: 'Backup e sincronização', icon: 'database', hint: 'dados', run: openData },
       { group: 'Ações', label: 'Estudar flashcards (Anki)', icon: 'layers', hint: 'cards', run: () => showView('flash') },
+      { group: 'Ações', label: 'Revisão geral (repetição espaçada)', icon: 'rotate', hint: 'revisar', run: () => showView('review') },
       { group: 'Ações', label: timer.running ? 'Pausar Pomodoro' : 'Iniciar Pomodoro', icon: 'timer', run: () => { showView('daily'); toggleTimer(); } },
       { group: 'Ações', label: 'Registrar prática de inglês', icon: 'check', run: englishCheckin },
       { group: 'Ações', label: 'Abrir desafio do mês atual', icon: 'zap', run: () => openChallenge(activeMonth()) },
@@ -1361,7 +1378,7 @@
           ${L.viz ? sec('sparkle', 'Veja funcionando', '<div class="wg-host" id="lessonViz"></div>', 'reveal') : ''}
           ${L.ex && L.ex.length ? sec('code', 'Exemplos', L.ex.map(e => `<div class="ex">${e.t ? `<h3>${esc(e.t)}</h3>` : ''}${codeBlock(e.code, e.lang || 'rust')}${e.n ? `<div class="ex-note">${md(e.n)}</div>` : ''}</div>`).join(''), 'reveal') : ''}
           ${L.key && L.key.length ? sec('check', 'Pontos-chave', `<ul class="keys">${L.key.map(k => `<li>${inlineMd(k)}</li>`).join('')}</ul>`, 'reveal') : ''}
-          ${L.q ? sec('target', 'Teste rápido', `<div class="lq" data-lq><p class="lq-q">${inlineMd(L.q.q)}</p><div class="quiz-options">${L.q.o.map((o, i) => `<button class="quiz-opt" data-action="lesson-quiz" data-o="${i}"><span class="quiz-key">${'ABCD'[i]}</span><span>${inlineMd(o)}</span></button>`).join('')}</div><div class="lq-fb" hidden></div></div>`, 'reveal') : ''}
+          ${sec('target', 'Teste do tópico', `<div class="topic-quiz" data-topic-quiz></div>`, 'reveal')}
           ${L.links && L.links.length ? sec('globe', 'Para ir além', `<div class="links">${L.links.map(([label, url]) => { const inApp = url.startsWith('#/'); return `<a class="link-card${inApp ? ' in-app' : ''}" href="${esc(url)}"${inApp ? '' : ' target="_blank" rel="noopener"'}><span>${esc(label)}</span><small>${inApp ? 'Career OS' : esc(url.replace(/^https?:\/\//, '').split('/')[0])}</small>${svg(inApp ? 'book' : 'arrowUR')}</a>`; }).join('')}</div>`, 'reveal') : ''}`}
           <footer class="learn-foot card reveal">
             ${checkRow({ kind: 'road', attrs: `data-m="${m}" data-t="${t}"`, checked: done, text: 'Estudei e pratiquei este tópico', xp: 20 })}
@@ -1378,7 +1395,8 @@
     let i = 0;
     $$('.reveal', root).forEach(el => el.style.setProperty('--i', Math.min(i++, 8)));
     root.classList.remove('in'); void root.offsetWidth; root.classList.add('in');
-    if (L && L.q) root.querySelector('[data-lq]')._q = L.q;
+    const tq = root.querySelector('[data-topic-quiz]');
+    if (tq && window.CareerQuiz) window.CareerQuiz.mountTopic(tq, m, t);
     loadLessons(D.months[next ? next.m : m].id);
   }
 
@@ -1399,15 +1417,48 @@
       if (el && el._k !== key) { el._k = key; el.innerHTML = topicCard(nt, sel === '#todayNext'); }
     });
     renderFlashSlot();
-    const rv = dueReviews();
+    renderQuizSlot();
+  }
+
+  /* Revisão espaçada de perguntas: geral (Hoje) e por módulo (roadmap). */
+  let quizSlotBusy = false;
+  function renderQuizSlot() {
     const box = $('#dailyReviews');
-    if (!box) return;
-    const rkey = rv.map(r => r.key + r.stage).join(',');
-    if (box._k === rkey) return;
-    box._k = rkey;
-    box.hidden = !rv.length;
-    box.innerHTML = rv.length ? `<div class="mini-title">${svg('rotate')}Revisões de hoje · ${rv.length}</div>` + rv.slice(0, 5).map(r => `
-      <div class="review-row"><span class="rv-stage">${['1 dia', '7 dias', '30 dias'][r.stage]}</span><button class="rv-title" data-action="open-lesson" data-m="${r.m}" data-t="${r.t}">${esc(D.months[r.m].tasks[r.t])}</button><button class="btn btn-ghost btn-sm" data-action="review-done" data-key="${r.key}">${svg('check')}Revisei</button></div>`).join('') + (rv.length > 5 ? `<small class="wg-muted">+${rv.length - 5} para os próximos dias</small>` : '') : '';
+    if (!box || !window.CareerQuiz || quizSlotBusy) return;
+    quizSlotBusy = true;
+    window.CareerQuiz.counts(null).then(c => {
+      const k = [c.due, c.neu, c.pool].join(':');
+      if (box._k === k) return;
+      box._k = k;
+      box.hidden = false;
+      box.className = 'study-slot';
+      box.innerHTML = `<a class="quiz-slot" href="#/review">
+        <span class="flash-slot-ic">${svg('rotate')}</span>
+        <span class="flash-slot-text"><small>Revisão espaçada</small><b>${!c.pool ? 'Estude um tópico para começar' : c.due + c.neu ? `${c.due} para revisar · ${c.neu} novas` : 'Tudo em dia'}</b><em>${c.pool} perguntas dos tópicos estudados</em></span>
+        <span class="btn btn-ghost btn-sm">${svg('play')}Revisão geral</span></a>`;
+    }).catch(() => {}).finally(() => { quizSlotBusy = false; });
+  }
+  let phaseDueTimer = 0;
+  function refreshPhaseDue() {
+    if (!window.CareerQuiz) return;
+    clearTimeout(phaseDueTimer);
+    phaseDueTimer = setTimeout(async () => {
+      for (let i = 0; i < D.months.length; i++) {
+        const card = $('#phase-' + i);
+        if (!card) continue;
+        const el = card.querySelector('[data-pq-due]');
+        const btn = card.querySelector('[data-pq-review]');
+        const any = D.months[i].tasks.some((_, k) => state.checks[ck(i, k)] || (state.qz || {})[ck(i, k)]);
+        if (!any) { el.hidden = true; btn.classList.add('btn-ghost'); btn.classList.remove('btn-primary'); continue; }
+        try {
+          const c = await window.CareerQuiz.counts(i);
+          el.hidden = false;
+          el.textContent = c.due + c.neu ? `${c.due + c.neu} para revisar hoje` : 'Revisão em dia';
+          btn.classList.toggle('btn-primary', c.due + c.neu > 0);
+          btn.classList.toggle('btn-ghost', !(c.due + c.neu));
+        } catch (e) { /* ok */ }
+      }
+    }, 400);
   }
 
   let flashSlotBusy = false;
@@ -1745,6 +1796,7 @@
     hydrate: hydrateIcons, go: v => showView(v), current: () => current,
     logActivity: () => { logActivity(); persist(); },
     flushSync: () => flushCloudPush(),
+    lessons: id => loadLessons(id), md: s => inlineMd(s), data: D,
     syncCode: () => (canCloud && sync.code ? sync.code : null)
   };
 

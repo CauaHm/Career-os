@@ -12,6 +12,24 @@ O fio condutor é o **devdiag**, uma ferramenta de diagnóstico de hardware em R
 e evolui a cada fase: diagnósticos em paralelo com tokio, serviço gRPC, imagem Docker com CI,
 workspace bem arquitetado, otimização com profiling e, por fim, um painel web em React.
 
+## Material de estudo
+Cada um dos 133 tópicos do roadmap tem uma página de estudo própria (`#/learn/<fase>/<tópico>`), aberta pelo
+botão de livro no roadmap, pela missão do dia ou pela paleta de comandos. Cada página tem:
+
+- **O que é** — explicação direta, sem tom de iniciante.
+- **No seu dia a dia** — por que importa para diagnóstico de hardware, para o time de Rust e para o devdiag.
+- **Veja funcionando** — um visual interativo: Big-O comparado, tabela hash, busca binária e ordenação passo a passo,
+  grafo com BFS/DFS, código Rust executado linha a linha (ownership, borrow, drop), linha do tempo de lifetimes,
+  grafo do Git (merge × rebase), árvore do sysfs, terminal com saídas reais (`udevadm`, `lsusb`, `tcpdump`…),
+  diagramas de sequência (gRPC, TCP, TLS), camadas de imagem Docker, threads × async, race condition,
+  flamegraph, ciclo de render do React e arquitetura hexagonal.
+- **Exemplos** de código ligados ao seu contexto, com botão de copiar.
+- **Pontos-chave**, **teste rápido** com explicação e **links** para documentação oficial.
+
+As lições ficam em `assets/lessons/<id-da-fase>.js` e são carregadas sob demanda. Ao marcar um tópico como estudado,
+ele entra na **revisão espaçada** (1 → 7 → 30 dias), que aparece na missão do dia. A missão do dia e a visão geral
+mostram o **próximo tópico** do roadmap, e o tempo de Pomodoro é somado por fase.
+
 ## Check-up técnico
 Na página **Skills**, um teste de 10 perguntas de múltipla escolha (2 de Rust + 1 de cada outra área,
 sorteadas de um banco de 20) mede o nível por área. Cada resposta vem com explicação, e o resultado
@@ -40,6 +58,10 @@ aponta as fases do roadmap para revisar. O histórico fica salvo: refaça ao fim
   O checklist usa chaves estáveis (`id-da-fase:índice`). Um progresso salvo no roadmap antigo
   é guardado em `legacyV1`, em vez de ser atribuído a tópicos que mudaram.
 - Missão diária, Pomodoro, notas, English Lab, conquistas e diário estão incluídos.
+- **Seus dados** (clique no avatar ou busque "backup" na paleta): exportar/importar backup em `.json`
+  e sincronizar entre dispositivos com um código.
+- **Instalável (PWA)**: no celular ou no Chrome/Edge, "Instalar app" / "Adicionar à tela inicial".
+  Depois da primeira visita, roadmap e lições funcionam offline.
 
 ## Estrutura
 ```
@@ -48,19 +70,39 @@ assets/css/styles.css   design system (tokens, componentes, responsivo)
 assets/js/data.js       conteúdo: roadmap, rotinas, skills, frases, conquistas, check-up, ícones
 assets/js/fx.js         micro-interações: confete, contadores, spotlight, tilt, som
 assets/js/scene.js      cenas 3D (Three.js carregado via import map do jsDelivr)
-assets/js/app.js        estado, renderização, navegação, timer, paleta de comandos
+assets/js/app.js        estado, renderização, navegação, timer, paleta, lições, backup/sync
+assets/js/widgets.js    visuais interativos das lições
+assets/css/learn.css    estilos das lições, widgets e modal de dados
+assets/lessons/         material de estudo, um arquivo por fase
 assets/img/phases/      ícones 3D das fases (<id>.webp 320px e <id>-sm.webp 160px)
 assets/img/badges/      ícones 3D das conquistas (mesmo esquema de tamanhos)
+assets/img/app/         ícones do PWA e imagem de pré-visualização (og.jpg)
+manifest.webmanifest    manifesto do PWA
+sw.js                   service worker (cache offline; /api nunca é cacheado)
+api/sync.js             função da Vercel para sincronização (Vercel Blob)
 ```
-Não há etapa de build. O Three.js é carregado do CDN (`three@0.180.0`), então as cenas 3D precisam de internet;
-o resto do app funciona offline.
+Não há etapa de build. O Three.js vem do CDN (`three@0.180.0`) e fica em cache pelo service worker após a primeira visita.
 
 ## Deploy na Vercel
 1. Crie um repositório GitHub e envie os arquivos deste projeto.
 2. Na Vercel, escolha **Add New → Project** e importe o repositório.
-3. Como é um site estático, não precisa de build command.
+3. Não precisa de build command (o `package.json` existe só para a dependência da função `api/sync.js`).
 4. Deixe o Output Directory vazio (ou `.` se o painel pedir).
 5. Clique em Deploy.
+
+### Ativar a sincronização entre dispositivos
+A sincronização usa o **Vercel Blob**. Sem ele, o resto do app funciona normalmente e o modal avisa que a
+sincronização não está configurada.
+
+1. No painel da Vercel, abra o projeto → **Storage → Create → Blob** (store privado) e conecte ao projeto.
+   Isso cria a variável `BLOB_READ_WRITE_TOKEN`.
+2. Se o store for público, defina também `SYNC_BLOB_ACCESS=public`.
+3. Faça um novo deploy.
+
+Como funciona: um dispositivo gera um código (`XXXX-XXXX-XXXX-XXXX`, ~80 bits aleatórios) e os outros o digitam.
+O código vai no header `x-sync-code`, nunca na URL, e o servidor guarda o progresso em `sync/<sha256(código)>.json`.
+Quem tiver o código acessa o progresso, então não o compartilhe. O código fica em `localStorage["careerOS.sync"]`,
+fora dos backups exportados.
 
 Alternativa: use Vercel CLI dentro da pasta:
 ```bash

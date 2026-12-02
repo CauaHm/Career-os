@@ -1,0 +1,23 @@
+{
+  "name": "Career OS — Evolução Profissional",
+  "short_name": "Career OS",
+  "description": "Roadmap de 13 fases com material de estudo interativo, missão diária, Pomodoro, English lab e conquistas.",
+  "lang": "pt-BR",
+  "id": "/",
+  "start_url": "/#/dashboard",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#05060b",
+  "theme_color": "#05060b",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "/assets/img/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/img/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/assets/img/app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Missão do dia", "url": "/#/daily", "icons": [{ "src": "/assets/img/app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Roadmap", "url": "/#/roadmap", "icons": [{ "src": "/assets/img/app/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

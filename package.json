@@ -1,0 +1,8 @@
+{
+  "name": "career-os",
+  "private": true,
+  "description": "Career OS — painel de estudos estático com sincronização opcional via Vercel Blob.",
+  "dependencies": {
+    "@vercel/blob": "^2.9.0"
+  }
+}

@@ -313,6 +313,8 @@
     details.hint summary { cursor: pointer; color: #1a6dff; font-size: .85em; }
     input.type-ans { font: inherit; font-size: 18px; width: min(320px, 90%); padding: 8px 12px; border-radius: 10px; border: 1px solid #bbb; text-align: center; }
     .type-cmp { font-family: ui-monospace, monospace; font-size: 18px; } .type-cmp .ok { color: #0a8a3a; } .type-cmp .bad { color: #d12; text-decoration: line-through; }
+    .type-verdict { display: table; margin: 0 auto 10px; padding: 4px 12px; border-radius: 99px; font: 600 14px system-ui, sans-serif; text-decoration: none !important; }
+    .type-verdict.ok { background: #e3f7ea; color: #0a8a3a; } .type-verdict.bad { background: #fde8ea; color: #c4102a; }
     .card.night { background: #1c1f2b; color: #eef; }
   `;
   const BUILTIN_CSS = `
@@ -398,8 +400,9 @@
         mark(true); speechSynthesis.speak(u);
         return;
       }
+      const token = playToken;
       const url = await mediaUrl(deck, btn.dataset.snd);
-      if (!url) return resolve();
+      if (!url || token !== playToken) return resolve();   // a carta mudou enquanto o áudio carregava
       audio = new Audio(url);
       audio.onended = audio.onerror = () => { mark(false); resolve(); };
       mark(true);
@@ -637,10 +640,21 @@
       </div>`;
     App().hydrate(root);
     const host = $('#fcCard', root);
-    s.frontHtml = await paint(host, s.card, s.deck, 'q');
+    const card = s.card;
+    s.side = 'painting';
+    const html = await paint(host, card, s.deck, 'q');
+    if (session !== s || s.card !== card) return;   // a sessão mudou enquanto a carta carregava
+    s.frontHtml = html;
+    s.side = 'q';
     bindCardEvents(host);
     const ti = host.shadowRoot.querySelector('[data-type-ans]');
-    if (ti) { ti.focus(); ti.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); showAnswer(); } }); }
+    if (ti) {
+      ti.focus();
+      ti.addEventListener('keydown', e => {
+        e.stopPropagation();                          // o atalho global não vê este Enter
+        if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); showAnswer(); }
+      });
+    }
     if (cfgOf(s.deck.id).auto) autoplay(host, 'q');
   }
   function bindCardEvents(host) {
@@ -662,17 +676,24 @@
   }
   async function showAnswer() {
     const s = session;
-    if (!s || s.side === 'a') return;
-    s.side = 'a';
+    if (!s || s.side !== 'q') return;
+    s.side = 'painting';
+    stopAudio();
+    const card = s.card;
     const host = $('#fcCard', root);
     const typed = host.shadowRoot && host.shadowRoot.querySelector('[data-type-ans]');
     const typedVal = typed ? typed.value : null;
-    await paint(host, s.card, s.deck, 'a', s.frontHtml);
+    await paint(host, card, s.deck, 'a', s.frontHtml);
+    if (session !== s || s.card !== card) return;
+    let typedOk = null;
     const cmp = host.shadowRoot.querySelector('.type-cmp');
     if (cmp) {
+      const norm = v => v.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
       const exp = cmp.dataset.expected || '';
-      const ok = (typedVal || '').trim().toLowerCase() === exp.toLowerCase();
-      cmp.innerHTML = typedVal ? `<span class="${ok ? 'ok' : 'bad'}">${esc(typedVal)}</span>${ok ? '' : `<br>↓<br><span class="ok">${esc(exp)}</span>`}` : `<span class="ok">${esc(exp)}</span>`;
+      if (typedVal && typedVal.trim()) {
+        typedOk = norm(typedVal) === norm(exp);
+        cmp.innerHTML = `<div class="type-verdict ${typedOk ? 'ok' : 'bad'}">${typedOk ? '✓ Você acertou' : '✗ Não foi dessa vez'}</div><span class="${typedOk ? 'ok' : 'bad'}">${esc(typedVal)}</span>${typedOk ? '' : `<br>↓<br><span class="ok">${esc(exp)}</span>`}`;
+      } else cmp.innerHTML = `<span class="ok">${esc(exp)}</span>`;
     }
     const st = sched(s.card);
     const labels = [1, 2, 3, 4].map(g => previewLabel(st, g));
@@ -683,6 +704,9 @@
         <button class="fc-grade g3" data-action="fc-grade" data-g="3"><b>Bom</b><small>${labels[2]}</small></button>
         <button class="fc-grade g4" data-action="fc-grade" data-g="4"><b>Fácil</b><small>${labels[3]}</small></button>
       </div>`;
+    /* Com resposta digitada, sugere a avaliação (Errei ou Bom); a escolha continua sendo sua. */
+    if (typedOk !== null) { const sug = $(`.fc-grade.g${typedOk ? 3 : 1}`, root); if (sug) sug.classList.add('suggest'); }
+    s.side = 'a';
     if (cfgOf(s.deck.id).auto) autoplay(host, 'a');
   }
   function grade(g) {
@@ -743,8 +767,8 @@
   function onKey(e) {
     if (!session || !root || !root.isConnected || App().current() !== 'flash') return;
     const t = e.composedPath ? e.composedPath()[0] : e.target;
-    if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) && !(t.dataset && 'typeAns' in t.dataset)) return;
-    if (t && t.dataset && 'typeAns' in t.dataset && e.key !== 'Enter') return;
+    if (t && /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) return;
+    if (e.repeat) return;
     if (document.querySelector('#modal:not([hidden]), #palette:not([hidden])')) return;
     if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (session.side === 'q') showAnswer(); else grade(3); }
     else if (/^[1-4]$/.test(e.key) && session.side === 'a') { e.preventDefault(); grade(+e.key); }

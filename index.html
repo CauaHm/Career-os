@@ -34,6 +34,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&family=Instrument+Serif:ital@0;1&display=swap">
 <link rel="stylesheet" href="assets/css/styles.css">
 <link rel="stylesheet" href="assets/css/learn.css">
+<link rel="stylesheet" href="assets/css/flash.css">
 <script type="importmap">
 {
   "imports": {
@@ -111,9 +112,10 @@
         <span class="dock-indicator" id="dockIndicator" aria-hidden="true"></span>
         <button class="nav-item active" data-nav="dashboard"><i data-icon="home"></i><span class="lbl">Visão geral</span><span class="lbl-short">Início</span></button>
         <button class="nav-item" data-nav="daily"><i data-icon="target"></i><span class="lbl">Missão do dia</span><span class="lbl-short">Hoje</span></button>
-        <button class="nav-item" data-nav="roadmap"><i data-icon="map"></i><span class="lbl">Roadmap</span><span class="lbl-short">Roadmap</span></button>
+        <button class="nav-item" data-nav="roadmap"><i data-icon="map"></i><span class="lbl">Roadmap</span><span class="lbl-short">Mapa</span></button>
         <button class="nav-item" data-nav="skills"><i data-icon="hex"></i><span class="lbl">Skills</span><span class="lbl-short">Skills</span></button>
         <button class="nav-item" data-nav="english"><i data-icon="languages"></i><span class="lbl">English lab</span><span class="lbl-short">English</span></button>
+        <button class="nav-item" data-nav="flash"><i data-icon="layers"></i><span class="lbl">Flashcards</span><span class="lbl-short">Cards</span></button>
         <button class="nav-item" data-nav="achievements"><i data-icon="trophy"></i><span class="lbl">Conquistas</span><span class="lbl-short">Troféus</span></button>
       </nav>
 
@@ -281,6 +283,7 @@
             <p class="mission-desc" id="dailyInstruction"></p>
             <div id="dailyNext" class="study-slot"></div>
             <div id="dailyReviews" class="reviews" hidden></div>
+            <div id="dailyFlash" class="study-slot"></div>
             <div class="task-list task-list-lg" id="dailyTasks"></div>
             <div class="mission-progress">
               <div class="bar"><span id="dailyBar"></span></div>
@@ -484,6 +487,10 @@
       </section>
 
       <!-- ================= LIÇÃO ================= -->
+      <section class="view" id="view-flash" data-view="flash" aria-label="Flashcards">
+        <div class="flash" id="flashRoot"></div>
+      </section>
+
       <section class="view" id="view-learn" data-view="learn" aria-label="Material de estudo">
         <div class="learn" id="learnRoot"></div>
       </section>
@@ -524,6 +531,7 @@
 <script src="assets/js/fx.js" defer></script>
 <script src="assets/js/scene.js" defer></script>
 <script src="assets/js/widgets.js" defer></script>
+<script src="assets/js/flash.js" defer></script>
 <script src="assets/js/app.js" defer></script>
 </body>
 </html>

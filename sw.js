@@ -4,7 +4,7 @@
    - Imagens: cache primeiro.
    - three.js (versão fixa no CDN) e fontes: cache primeiro.
    - /api/* nunca passa pelo cache. Ao mudar a lista abaixo, suba VERSION. */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CORE = `career-os-core-${VERSION}`;
 const RUNTIME = `career-os-runtime-${VERSION}`;
 const LESSONS = ['dsa', 'rust-traits', 'git', 'linux-dev', 'rust-hw', 'async', 'grpc', 'net', 'docker', 'arch', 'perf', 'front', 'wrap'];
@@ -13,10 +13,15 @@ const PRECACHE = [
   '/manifest.webmanifest',
   '/assets/css/styles.css',
   '/assets/css/learn.css',
+  '/assets/css/flash.css',
   '/assets/js/data.js',
   '/assets/js/fx.js',
   '/assets/js/scene.js',
   '/assets/js/widgets.js',
+  '/assets/js/flash.js',
+  '/assets/vendor/purify.min.js',
+  '/assets/flash/core.js',
+  '/assets/flash/phrases.js',
   '/assets/js/app.js',
   '/assets/img/app/icon-192.png',
   ...LESSONS.map(id => `/assets/lessons/${id}.js`)

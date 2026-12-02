@@ -1083,7 +1083,8 @@
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
     .replace(/\*([^*\s][^*]*)\*/g, '<em>$1</em>')
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/\[([^\]]+)\]\((#\/[\w\/-]+)\)/g, '<a href="$2" class="lesson-link">$1</a>');
   function md(src) {
     if (!src) return '';
     const out = [];
@@ -1193,7 +1194,7 @@
           ${L.ex && L.ex.length ? sec('code', 'Exemplos', L.ex.map(e => `<div class="ex">${e.t ? `<h3>${esc(e.t)}</h3>` : ''}${codeBlock(e.code, e.lang || 'rust')}${e.n ? `<div class="ex-note">${md(e.n)}</div>` : ''}</div>`).join(''), 'reveal') : ''}
           ${L.key && L.key.length ? sec('check', 'Pontos-chave', `<ul class="keys">${L.key.map(k => `<li>${inlineMd(k)}</li>`).join('')}</ul>`, 'reveal') : ''}
           ${L.q ? sec('target', 'Teste rápido', `<div class="lq" data-lq><p class="lq-q">${inlineMd(L.q.q)}</p><div class="quiz-options">${L.q.o.map((o, i) => `<button class="quiz-opt" data-action="lesson-quiz" data-o="${i}"><span class="quiz-key">${'ABCD'[i]}</span><span>${inlineMd(o)}</span></button>`).join('')}</div><div class="lq-fb" hidden></div></div>`, 'reveal') : ''}
-          ${L.links && L.links.length ? sec('globe', 'Para ir além', `<div class="links">${L.links.map(([label, url]) => `<a class="link-card" href="${esc(url)}" target="_blank" rel="noopener"><span>${esc(label)}</span><small>${esc(url.replace(/^https?:\/\//, '').split('/')[0])}</small>${svg('arrowUR')}</a>`).join('')}</div>`, 'reveal') : ''}`}
+          ${L.links && L.links.length ? sec('globe', 'Para ir além', `<div class="links">${L.links.map(([label, url]) => { const inApp = url.startsWith('#/'); return `<a class="link-card${inApp ? ' in-app' : ''}" href="${esc(url)}"${inApp ? '' : ' target="_blank" rel="noopener"'}><span>${esc(label)}</span><small>${inApp ? 'Career OS' : esc(url.replace(/^https?:\/\//, '').split('/')[0])}</small>${svg(inApp ? 'book' : 'arrowUR')}</a>`; }).join('')}</div>`, 'reveal') : ''}`}
           <footer class="learn-foot card reveal">
             ${checkRow({ kind: 'road', attrs: `data-m="${m}" data-t="${t}"`, checked: done, text: 'Estudei e pratiquei este tópico', xp: 20 })}
             <div class="learn-navs">${navBtn(prev, 'prev')}${navBtn(next, 'next')}</div>

@@ -361,3 +361,15 @@
 .wg-chip { max-width: 100%; overflow-wrap: anywhere; text-align: left; }
 .learn-sec p code, .learn-sec li code, .quiz-opt span, .callout code { overflow-wrap: anywhere; }
 .wg-state, .wg-state * { overflow-wrap: anywhere; min-width: 0; }
+/* dados & sync */
+.data-row + .data-row { margin-top: 10px; }
+.data-row label.btn { cursor: pointer; }
+.data-row .sync-status { flex: 1; }
+.check-inline { font-size: 13px; color: var(--text-2); cursor: pointer; }
+.check-inline input { accent-color: var(--cyan); width: 16px; height: 16px; }
+.sync-input { flex: 1; min-width: 0; height: 40px; padding: 0 12px; border-radius: 12px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, .03); color: var(--text); font: 600 14px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.sync-input:focus { outline: none; border-color: rgba(94, 240, 255, .5); box-shadow: 0 0 0 3px rgba(94, 240, 255, .12); }
+.avatar-btn { color: inherit; font: inherit; }
+.avatar-btn:focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; }
+.link-card.in-app small { color: var(--cyan); }
+.modal-ic.info { color: var(--cyan); background: rgba(94, 240, 255, .08); border-color: rgba(94, 240, 255, .25); }

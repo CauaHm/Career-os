@@ -55,8 +55,10 @@
     return s;
   }
   let state = load();
-  function persist() {
+  function persist(o = {}) {
+    if (!o.keepStamp) state.updatedAt = Date.now();
     try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* armazenamento indisponível */ }
+    if (!o.keepStamp) scheduleCloudPush();
   }
   const logActivity = () => state.activity.push(iso());
 
@@ -779,6 +781,151 @@
   }
 
   /* =======================================================================
+     Dados: backup local e sincronização entre dispositivos
+     O código de sincronização fica em localStorage["careerOS.sync"], fora do estado,
+     para não ir junto em backups exportados. O servidor só vê o hash SHA-256 do código.
+     ======================================================================= */
+  const SYNC_KEY = 'careerOS.sync';
+  const SYNC_ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const SYNC_RE = /^[A-HJKMNP-Z2-9]{4}(-[A-HJKMNP-Z2-9]{4}){3}$/;
+  const canCloud = /^https?:$/.test(location.protocol);
+  let sync = (() => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch (e) { return {}; } })();
+  const saveSync = () => { try { localStorage.setItem(SYNC_KEY, JSON.stringify(sync)); } catch (e) { /* ok */ } };
+  function newSyncCode() {
+    const b = new Uint8Array(16);
+    crypto.getRandomValues(b);
+    const c = Array.from(b, x => SYNC_ALPHA[x % SYNC_ALPHA.length]).join('');
+    return c.match(/.{4}/g).join('-');
+  }
+  const normCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16).replace(/(.{4})(?=.)/g, '$1-');
+  const fmtWhen = ts => ts ? new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+
+  function validState(d) {
+    return d && typeof d === 'object' && !Array.isArray(d) && typeof d.checks === 'object' && Array.isArray(d.activity || []);
+  }
+  function applyState(d, msg) {
+    state = migrate(Object.assign(blank(), d));
+    persist({ keepStamp: true });
+    prev = null;
+    buildAll();
+    refresh();
+    if (current === 'learn') renderLesson();
+    toast('Dados carregados', msg, { icon: 'cloud', color: '#5ef0ff' });
+  }
+
+  function exportData() {
+    const payload = { app: 'career-os', version: 1, exportedAt: new Date().toISOString(), data: state };
+    const url = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' }));
+    const a = Object.assign(document.createElement('a'), { href: url, download: `career-os-backup-${iso()}.json` });
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast('Backup exportado', 'Guarde o arquivo em um lugar seguro.', { icon: 'database', color: '#6dffb0' });
+  }
+  function importData(file) {
+    if (!file) return;
+    if (file.size > 2e6) { toast('Arquivo grande demais', '', { icon: 'x', color: '#ff7a8f' }); return; }
+    file.text().then(txt => {
+      const j = JSON.parse(txt);
+      const d = j && j.app === 'career-os' ? j.data : j;
+      if (!validState(d)) throw new Error('formato');
+      openModal(`
+        <div class="modal-ic info">${svg('database')}</div>
+        <h2 class="modal-title" id="modalTitle">Substituir o progresso atual?</h2>
+        <p class="modal-lede">O backup ${j.exportedAt ? `de ${esc(fmtWhen(Date.parse(j.exportedAt)))} ` : ''}tem ${count(d.checks)} tópicos concluídos. O progresso deste navegador (${count(state.checks)} tópicos) será substituído.</p>
+        <div class="modal-actions"><button class="btn btn-ghost" data-action="open-data" data-autofocus>Cancelar</button><button class="btn btn-primary" data-action="confirm-import">Importar</button></div>`);
+      pendingImport = d;
+    }).catch(() => toast('Arquivo inválido', 'Não parece um backup do Career OS.', { icon: 'x', color: '#ff7a8f' }));
+  }
+  let pendingImport = null;
+
+  async function cloud(method, body) {
+    const r = await fetch('/api/sync', {
+      method,
+      headers: Object.assign({ 'x-sync-code': sync.code }, body ? { 'content-type': 'application/json' } : {}),
+      body: body ? JSON.stringify(body) : undefined,
+      cache: 'no-store'
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(j.error || `HTTP ${r.status}`); e.status = r.status; throw e; }
+    return j;
+  }
+  const syncMsg = e => e.status === 503 ? 'Sincronização na nuvem ainda não configurada no servidor.' : e.status === 404 ? 'Nenhum dado salvo com este código ainda.' : navigator.onLine === false ? 'Sem conexão.' : 'Falha ao falar com o servidor.';
+  function setSyncStatus(text, cls = '') {
+    const el = $('#syncStatus');
+    if (el) { el.textContent = text; el.className = 'sync-status ' + cls; }
+  }
+  let pushTimer = null, pushing = false;
+  function scheduleCloudPush() {
+    if (!canCloud || !sync.code || !sync.auto) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(() => cloudPush(true), 4000);
+  }
+  async function cloudPush(silent) {
+    if (!sync.code || pushing) return;
+    pushing = true;
+    setSyncStatus('Enviando…');
+    try {
+      const j = await cloud('PUT', { data: state, updatedAt: state.updatedAt || Date.now() });
+      sync.lastPush = j.savedAt || Date.now(); saveSync();
+      setSyncStatus(`Enviado · ${fmtWhen(sync.lastPush)}`, 'ok');
+      if (!silent) toast('Progresso enviado', 'Disponível nos outros dispositivos.', { icon: 'cloud', color: '#5ef0ff' });
+    } catch (e) {
+      setSyncStatus(syncMsg(e), 'err');
+      if (!silent) toast('Não foi possível enviar', syncMsg(e), { icon: 'x', color: '#ff7a8f' });
+    } finally { pushing = false; }
+  }
+  async function cloudPull(o = {}) {
+    if (!sync.code) return;
+    setSyncStatus('Buscando…');
+    try {
+      const j = await cloud('GET');
+      sync.lastPull = Date.now(); saveSync();
+      const remoteAt = j.updatedAt || 0, localAt = state.updatedAt || 0;
+      if (!validState(j.data)) throw new Error('formato');
+      if (o.auto && remoteAt <= localAt) { setSyncStatus(`Em dia · ${fmtWhen(sync.lastPull)}`, 'ok'); if (remoteAt < localAt) scheduleCloudPush(); return; }
+      applyState(j.data, `Versão da nuvem de ${fmtWhen(remoteAt)}.`);
+      setSyncStatus(`Recebido · ${fmtWhen(sync.lastPull)}`, 'ok');
+    } catch (e) {
+      setSyncStatus(syncMsg(e), 'err');
+      if (!o.auto) toast('Não foi possível buscar', syncMsg(e), { icon: 'x', color: '#ff7a8f' });
+    }
+  }
+
+  function openData() {
+    pendingImport = null;
+    const has = !!sync.code;
+    openModal(`
+      <div class="modal-ic info">${svg('database')}</div>
+      <h2 class="modal-title" id="modalTitle">Seus dados</h2>
+      <p class="modal-lede">Tudo fica neste navegador. Faça backup ou sincronize para usar no celular e no PC.</p>
+      <div class="data-sec">
+        <h3>Backup em arquivo</h3>
+        <p>Exporta um .json com todo o progresso, notas e diário. Importar substitui o progresso atual.</p>
+        <div class="data-row">
+          <button class="btn btn-ghost" data-action="export-data">${svg('arrowUR')}Exportar backup</button>
+          <label class="btn btn-ghost">${svg('database')}Importar backup<input type="file" accept="application/json,.json" id="importFile" hidden></label>
+        </div>
+      </div>
+      <div class="data-sec">
+        <h3>Sincronizar entre dispositivos</h3>
+        ${!canCloud ? '<p>Disponível quando o app é aberto pelo site (não via arquivo local).</p>' : has ? `
+        <p>Use este código nos outros dispositivos. Quem tiver o código acessa seu progresso — não compartilhe.</p>
+        <div class="data-row"><code class="sync-code" id="syncCodeShow">${esc(sync.code)}</code><button class="btn btn-ghost" data-action="copy-sync">Copiar</button></div>
+        <div class="data-row">
+          <button class="btn btn-primary" data-action="sync-push">${svg('cloud')}Enviar agora</button>
+          <button class="btn btn-ghost" data-action="sync-pull">${svg('rotate')}Baixar da nuvem</button>
+        </div>
+        <label class="data-row check-inline"><input type="checkbox" id="syncAuto" ${sync.auto ? 'checked' : ''}> Enviar automaticamente e buscar ao abrir</label>
+        <div class="data-row"><span class="sync-status" id="syncStatus">${sync.lastPush ? `Último envio · ${esc(fmtWhen(sync.lastPush))}` : 'Ainda não enviado'}</span><button class="btn btn-ghost btn-sm" data-action="sync-forget">Desconectar</button></div>` : `
+        <p>Crie um código neste dispositivo e digite-o nos outros. O servidor guarda só um hash do código.</p>
+        <div class="data-row"><button class="btn btn-primary" data-action="sync-create">${svg('cloud')}Criar código</button></div>
+        <div class="data-row"><input class="sync-input" id="syncCodeIn" placeholder="XXXX-XXXX-XXXX-XXXX" maxlength="19" autocomplete="off" spellcheck="false" aria-label="Código de sincronização"><button class="btn btn-ghost" data-action="sync-join">Conectar</button></div>
+        <span class="sync-status" id="syncStatus"></span>`}
+      </div>
+      <div class="modal-actions"><button class="btn btn-ghost" data-action="close-modal">Fechar</button></div>`);
+  }
+
+  /* =======================================================================
      Paleta de comandos
      ======================================================================= */
   let palItems = [], palIdx = 0;
@@ -788,6 +935,7 @@
     const nav = [['dashboard', 'Visão geral', 'home'], ['daily', 'Missão do dia', 'target'], ['roadmap', 'Roadmap', 'map'], ['skills', 'Skills', 'hex'], ['english', 'English lab', 'languages'], ['achievements', 'Conquistas', 'trophy']];
     return [
       ...nav.map(([v, l, ic]) => ({ group: 'Navegar', label: l, icon: ic, run: () => showView(v) })),
+      { group: 'Ações', label: 'Backup e sincronização', icon: 'database', hint: 'dados', run: openData },
       { group: 'Ações', label: timer.running ? 'Pausar Pomodoro' : 'Iniciar Pomodoro', icon: 'timer', run: () => { showView('daily'); toggleTimer(); } },
       { group: 'Ações', label: 'Registrar prática de inglês', icon: 'check', run: englishCheckin },
       { group: 'Ações', label: 'Abrir desafio do mês atual', icon: 'zap', run: () => openChallenge(activeMonth()) },
@@ -1320,6 +1468,19 @@
     'challenge': el => openChallenge(+el.dataset.i),
     'open-current-challenge': () => openChallenge(activeMonth()),
     'reset': confirmReset,
+    'open-data': openData,
+    'export-data': exportData,
+    'confirm-import': () => { if (pendingImport) { const d = pendingImport; pendingImport = null; closeModal(); applyState(d, 'Backup importado.'); persist(); } },
+    'sync-create': () => { sync = { code: newSyncCode(), auto: true }; saveSync(); openData(); cloudPush(false); },
+    'sync-join': () => {
+      const c = normCode($('#syncCodeIn').value);
+      if (!SYNC_RE.test(c)) { setSyncStatus('Código inválido: 16 letras/números.', 'err'); return; }
+      sync = { code: c, auto: true }; saveSync(); openData(); cloudPull({});
+    },
+    'sync-push': () => cloudPush(false),
+    'sync-pull': () => cloudPull({}),
+    'sync-forget': () => { sync = {}; saveSync(); openData(); toast('Sincronização desligada', 'Os dados continuam neste navegador.', { icon: 'cloud', color: '#ffc46b' }); },
+    'copy-sync': el => { (navigator.clipboard ? navigator.clipboard.writeText(sync.code) : Promise.reject()).then(() => { el.textContent = 'Copiado!'; setTimeout(() => { el.textContent = 'Copiar'; }, 1400); }).catch(() => {}); },
     'confirm-reset': doReset,
     'save-notes': () => saveNotes(false),
     'english-checkin': englishCheckin,
@@ -1428,6 +1589,8 @@
 
     document.addEventListener('change', e => {
       const el = e.target;
+      if (el.id === 'importFile') { importData(el.files[0]); el.value = ''; return; }
+      if (el.id === 'syncAuto') { sync.auto = el.checked; saveSync(); if (el.checked) scheduleCloudPush(); return; }
       if (el instanceof HTMLInputElement && el.type === 'checkbox' && el.dataset.kind) onCheck(el);
     });
 
@@ -1528,6 +1691,7 @@
     setMode('focus');
     showView(parseHash(), { initial: true });
     boot();
+    if (canCloud && sync.code && sync.auto) setTimeout(() => cloudPull({ auto: true }), 1800);
     if (migratedLegacy) {
       persist();
       setTimeout(() => toast('Roadmap atualizado', 'As fases mudaram; seu checklist antigo foi guardado à parte.', { icon: 'map', color: '#9d7bff', duration: 6000 }), 1600);

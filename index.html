@@ -13,6 +13,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400..600&family=Instrument+Serif:ital@0;1&display=swap">
 <link rel="stylesheet" href="assets/css/styles.css">
+<link rel="stylesheet" href="assets/css/learn.css">
 <script type="importmap">
 {
   "imports": {
@@ -192,6 +193,7 @@
               <div><h3>Missão de hoje</h3><p id="todayLabel">Seu plano diário</p></div>
               <span class="pill pill-cyan">Daily quest</span>
             </div>
+            <div id="todayNext" class="study-slot"></div>
             <div class="today-card">
               <div class="today-top"><span class="tag" id="todayTag">—</span><span class="xp-chip">+10 XP cada</span></div>
               <h3 id="todayTopic">—</h3>
@@ -257,6 +259,8 @@
             <div class="eyebrow">Today's protocol</div>
             <h2 class="mission-title" id="dailyTopic">—</h2>
             <p class="mission-desc" id="dailyInstruction"></p>
+            <div id="dailyNext" class="study-slot"></div>
+            <div id="dailyReviews" class="reviews" hidden></div>
             <div class="task-list task-list-lg" id="dailyTasks"></div>
             <div class="mission-progress">
               <div class="bar"><span id="dailyBar"></span></div>
@@ -459,6 +463,11 @@
         </article>
       </section>
 
+      <!-- ================= LIÇÃO ================= -->
+      <section class="view" id="view-learn" data-view="learn" aria-label="Material de estudo">
+        <div class="learn" id="learnRoot"></div>
+      </section>
+
       <footer class="footer">CAREER OS · Seu progresso é armazenado localmente no navegador · Build 2026.12</footer>
     </main>
   </div>
@@ -494,6 +503,7 @@
 <script src="assets/js/data.js" defer></script>
 <script src="assets/js/fx.js" defer></script>
 <script src="assets/js/scene.js" defer></script>
+<script src="assets/js/widgets.js" defer></script>
 <script src="assets/js/app.js" defer></script>
 </body>
 </html>

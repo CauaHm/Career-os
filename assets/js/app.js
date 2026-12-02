@@ -11,8 +11,8 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const KEY = 'careerOS';
-  const VIEWS = ['dashboard', 'daily', 'roadmap', 'skills', 'english', 'achievements'];
-  const TITLES = { dashboard: 'Visão geral', daily: 'Missão do dia', roadmap: 'Roadmap', skills: 'Skills', english: 'English lab', achievements: 'Conquistas' };
+  const VIEWS = ['dashboard', 'daily', 'roadmap', 'skills', 'english', 'achievements', 'learn'];
+  const TITLES = { dashboard: 'Visão geral', daily: 'Missão do dia', roadmap: 'Roadmap', skills: 'Skills', english: 'English lab', achievements: 'Conquistas', learn: 'Estudo' };
   const reduced = FX.reduced;
 
   const pad = n => String(n).padStart(2, '0');
@@ -262,8 +262,8 @@
         </div>
         <div class="phase-bar bar"><span data-phase-bar></span></div>
         <div class="phase-body" id="phase-body-${i}"><div><div class="phase-inner">
-          <div class="phase-meta"><span><b>Foco</b>${esc(m.focus)}</span><span><b>Skill</b>${esc(m.skill)}</span></div>
-          <div class="task-grid">${m.tasks.map((t, k) => checkRow({ kind: 'road', attrs: `data-m="${i}" data-t="${k}"`, checked: !!state.checks[ck(i, k)], text: t })).join('')}</div>
+          <div class="phase-meta"><span><b>Foco</b>${esc(m.focus)}</span><span><b>Skill</b>${esc(m.skill)}</span><span data-phase-time hidden><b>Tempo</b><em></em></span><button class="phase-study" data-action="open-lesson" data-m="${i}" data-t="0">${svg('bookOpen')}Material de estudo</button></div>
+          <div class="task-grid">${m.tasks.map((t, k) => `<div class="task-item">${checkRow({ kind: 'road', attrs: `data-m="${i}" data-t="${k}"`, checked: !!state.checks[ck(i, k)], text: t })}<button class="lesson-btn" data-action="open-lesson" data-m="${i}" data-t="${k}" title="Abrir material de estudo" aria-label="Abrir material: ${esc(t)}">${svg('bookOpen')}</button></div>`).join('')}</div>
           <div class="phase-foot">
             <div>${svg('zap')}<span>Desafio do mês <span class="done-label" data-ch-label hidden>· concluído</span></span></div>
             <button class="btn btn-ghost btn-sm" data-action="challenge" data-i="${i}">Ver desafio${svg('arrowUR')}</button>
@@ -492,7 +492,9 @@
     syncCheck($('#challengeCheck'), !!state.challengeChecks[iso()]);
     syncCheck($('#extraCheck'), !!state.extraChecks[iso()]);
     const pomos = (state.pomodoros && state.pomodoros[iso()]) || 0;
-    setText('#pomoCount', `${pomos} ${pomos === 1 ? 'sessão' : 'sessões'} hoje`);
+    const totalMin = Object.values(state.focusLog || {}).reduce((a, b) => a + b, 0);
+    setText('#pomoCount', `${pomos} ${pomos === 1 ? 'sessão' : 'sessões'} hoje${totalMin ? ' · ' + fmtMin(totalMin) + ' no total' : ''}`);
+    renderStudySlots();
     const notes = $('#notes');
     if (document.activeElement !== notes && notes._day !== iso()) { notes.value = state.notes[iso()] || ''; notes._day = iso(); }
   }
@@ -518,6 +520,9 @@
       setW(card.querySelector('[data-phase-bar]'), p.ratio);
       const chl = card.querySelector('[data-ch-label]');
       if (chl) chl.hidden = !(state.monthChallenges && state.monthChallenges[D.months[i].id]);
+      const tm = card.querySelector('[data-phase-time]');
+      const mins = (state.focusLog || {})[D.months[i].id] || 0;
+      if (tm) { tm.hidden = !mins; tm.querySelector('em').textContent = fmtMin(mins); }
       const chip = $(`.rail-chip[data-i="${i}"]`);
       chip.classList.toggle('is-complete', p.complete);
       chip.classList.toggle('is-current', i === M.active);
@@ -600,6 +605,7 @@
     renderEnglish(M);
     renderAchievements(M);
     Scene.update(sceneData(M));
+    if (current === 'learn') updateLessonSide();
     if (prev) celebrate(prev, M);
     prev = M;
     return M;
@@ -632,11 +638,24 @@
      Navegação
      ======================================================================= */
   let current = null;
-  const parseHash = () => { const v = location.hash.replace(/^#\/?/, ''); return VIEWS.includes(v) ? v : 'dashboard'; };
+  const parseHash = () => {
+    const r = location.hash.replace(/^#\/?/, '');
+    if (/^learn\/[\w-]+\/\d+$/.test(r)) return r;
+    return VIEWS.includes(r) && r !== 'learn' ? r : 'dashboard';
+  };
+  let currentRoute = null;
 
-  function showView(v, o = {}) {
-    if (!VIEWS.includes(v)) v = 'dashboard';
-    if (v === current) return;
+  function showView(route, o = {}) {
+    let v = String(route).split('/')[0];
+    if (v === 'learn') {
+      const [, pid, ti] = String(route).split('/');
+      const m = D.months.findIndex(x => x.id === pid);
+      if (m < 0 || !D.months[m].tasks[+ti]) { route = v = 'roadmap'; }
+      else learnTarget = { m, t: +ti };
+    } else if (!VIEWS.includes(v)) route = v = 'dashboard';
+    if (route === currentRoute) return;
+    currentRoute = route;
+    if (v === 'learn') renderLesson();
     current = v;
     $$('.view').forEach(s => {
       const on = s.dataset.view === v;
@@ -650,14 +669,14 @@
     sec.classList.add('in');
 
     $$('.nav-item').forEach(b => {
-      const on = b.dataset.nav === v;
+      const on = b.dataset.nav === (v === 'learn' ? 'roadmap' : v);
       b.classList.toggle('active', on);
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     });
     moveIndicator();
     if (!o.initial) window.scrollTo({ top: 0, behavior: 'instant' });
     if (!o.fromHistory) {
-      const h = '#/' + v;
+      const h = '#/' + route;
       if (location.hash !== h) history[o.initial ? 'replaceState' : 'pushState'](null, '', h);
     }
     Scene.mount(v);
@@ -774,6 +793,7 @@
       { group: 'Ações', label: 'Abrir desafio do mês atual', icon: 'zap', run: () => openChallenge(activeMonth()) },
       { group: 'Ações', label: 'Fazer check-up técnico', icon: 'target', run: () => { showView('skills'); setTimeout(startQuiz, 250); } },
       { group: 'Ações', label: 'Escrever no diário', icon: 'pen', run: () => { showView('achievements'); setTimeout(() => { const j = $('#journal'); j.scrollIntoView({ behavior: 'smooth', block: 'center' }); j.focus({ preventScroll: true }); }, 200); } },
+      ...D.months.flatMap((m, i) => m.tasks.map((t, k) => ({ group: 'Tópicos', label: t, hint: `Fase ${m.phase}`, icon: 'bookOpen', run: () => openLesson(i, k) }))),
       ...D.months.map((m, i) => ({ group: 'Fases', label: `Fase ${m.phase} · ${m.title}`, hint: m.month, icon: 'flag', img: artSrc(i, true), run: () => openPhase(i) }))
     ];
   }
@@ -797,7 +817,7 @@
   }
   function renderPalette() {
     const q = norm($('#paletteInput').value.trim());
-    palItems = commands().filter(c => !q || norm(`${c.label} ${c.hint || ''} ${c.group}`).includes(q));
+    palItems = commands().filter(c => q ? norm(`${c.label} ${c.hint || ''} ${c.group}`).includes(q) : c.group !== 'Tópicos').slice(0, 60);
     palIdx = 0;
     const list = $('#paletteList');
     if (!palItems.length) { list.innerHTML = '<li class="palette-empty">Nada encontrado.</li>'; return; }
@@ -871,6 +891,10 @@
     if (timer.mode === 'focus') {
       state.pomodoros = state.pomodoros || {};
       state.pomodoros[iso()] = (state.pomodoros[iso()] || 0) + 1;
+      // atribui o tempo à fase da última lição aberta hoje (ou à fase atual)
+      const lp = state.lastLesson && state.lastLesson.day === iso() ? state.lastLesson.m : activeMonth();
+      state.focusLog = state.focusLog || {};
+      state.focusLog[D.months[lp].id] = (state.focusLog[D.months[lp].id] || 0) + MODES.focus.min;
       logActivity();
       persist();
       refresh();
@@ -1038,6 +1062,199 @@
   }
 
   /* =======================================================================
+     Material de estudo (lições por tópico)
+     ======================================================================= */
+  const Lessons = window.CareerLessons = window.CareerLessons || { data: {} };
+  const lessonLoads = {};
+  function loadLessons(id) {
+    if (Lessons.data[id]) return Promise.resolve(Lessons.data[id]);
+    if (!lessonLoads[id]) {
+      lessonLoads[id] = new Promise(resolve => {
+        const s = document.createElement('script');
+        s.src = `assets/lessons/${id}.js`;
+        s.onload = () => resolve(Lessons.data[id] || null);
+        s.onerror = () => { delete lessonLoads[id]; resolve(null); };
+        document.head.appendChild(s);
+      });
+    }
+    return lessonLoads[id];
+  }
+  const inlineMd = s => esc(s)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/\*([^*\s][^*]*)\*/g, '<em>$1</em>')
+    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  function md(src) {
+    if (!src) return '';
+    const out = [];
+    const blocks = String(src).replace(/\r/g, '').split(/\n{2,}/);
+    blocks.forEach(b => {
+      const t = b.trim();
+      if (!t) return;
+      const fence = t.match(/^```(\w*)\n([\s\S]*?)\n?```$/);
+      if (fence) { out.push(codeBlock(fence[2], fence[1] || 'rust')); return; }
+      const lines = t.split('\n');
+      if (lines.every(l => /^\s*[-•] /.test(l))) { out.push('<ul>' + lines.map(l => `<li>${inlineMd(l.replace(/^\s*[-•] /, ''))}</li>`).join('') + '</ul>'); return; }
+      if (lines.every(l => /^\d+\. /.test(l))) { out.push('<ol>' + lines.map(l => `<li>${inlineMd(l.replace(/^\d+\. /, ''))}</li>`).join('') + '</ol>'); return; }
+      if (/^> /.test(t)) { out.push(`<div class="callout">${inlineMd(t.replace(/^> ?/gm, ''))}</div>`); return; }
+      out.push(`<p>${inlineMd(t).replace(/\n/g, '<br>')}</p>`);
+    });
+    return out.join('');
+  }
+  const LANG_LABEL = { rust: 'Rust', bash: 'Terminal', ts: 'TypeScript', proto: 'Protobuf', docker: 'Dockerfile', yaml: 'YAML', text: 'Texto', toml: 'TOML' };
+  function codeBlock(code, lang) {
+    const hl = window.CareerWidgets ? window.CareerWidgets.highlight(code, lang) : esc(code);
+    return `<div class="code-card"><div class="code-bar"><span>${LANG_LABEL[lang] || lang}</span><button class="code-copy" data-action="copy-code">${svg('book')}Copiar</button></div><pre class="wg-code"><code>${hl}</code></pre></div>`;
+  }
+
+  let learnTarget = { m: 0, t: 0 };
+  function lessonRoute(m, t) { return `learn/${D.months[m].id}/${t}`; }
+  function openLesson(m, t) { state.lastLesson = { m, day: iso() }; persist(); showView(lessonRoute(m, t)); }
+
+  function nextTopic() {
+    const order = [activeMonth(), ...D.months.map((_, i) => i).filter(i => i !== activeMonth())];
+    for (const m of order) {
+      const t = D.months[m].tasks.findIndex((_, k) => !state.checks[ck(m, k)]);
+      if (t >= 0) return { m, t };
+    }
+    return null;
+  }
+
+  const addDays = (n, from = new Date()) => { const d = new Date(from); d.setDate(d.getDate() + n); return iso(d); };
+  const REVIEW_GAPS = [1, 7, 30];
+  function dueReviews() {
+    const today = iso();
+    const out = [];
+    Object.entries(state.reviews || {}).forEach(([key, r]) => {
+      if (!r || r.due > today || !state.checks[key]) return;
+      const [pid, t] = key.split(':');
+      const m = D.months.findIndex(x => x.id === pid);
+      if (m >= 0 && D.months[m].tasks[+t]) out.push({ m, t: +t, key, stage: r.stage });
+    });
+    return out.sort((a, b) => a.m - b.m || a.t - b.t);
+  }
+  function markReviewed(key) {
+    const r = state.reviews && state.reviews[key];
+    if (!r) return;
+    const next = r.stage + 1;
+    if (next >= REVIEW_GAPS.length) delete state.reviews[key];
+    else state.reviews[key] = { stage: next, due: addDays(REVIEW_GAPS[next]) };
+    logActivity();
+    persist();
+    refresh();
+  }
+
+  const fmtMin = m => m < 60 ? `${m} min` : `${Math.floor(m / 60)}h${m % 60 ? ' ' + pad(m % 60) : ''}`;
+
+  function topicCard(nt, compact) {
+    if (!nt) return `<div class="next-topic done">${svg('flag')}<div><small>Roadmap</small><b>Todos os tópicos concluídos!</b></div></div>`;
+    const m = D.months[nt.m];
+    return `<div class="next-topic${compact ? ' compact' : ''}">
+      <span class="nt-art">${artImg(nt.m, '72px')}</span>
+      <div class="nt-text"><small>Próximo tópico · Fase ${m.phase}</small><b>${esc(m.tasks[nt.t])}</b></div>
+      <button class="btn btn-primary btn-sm" data-action="open-lesson" data-m="${nt.m}" data-t="${nt.t}">${svg('bookOpen')}Estudar</button>
+    </div>`;
+  }
+
+  async function renderLesson() {
+    const { m, t } = learnTarget;
+    const month = D.months[m];
+    const root = $('#learnRoot');
+    window.CareerWidgets && window.CareerWidgets.unmountAll();
+    root.innerHTML = `<div class="learn-loading">${svg('bookOpen')}Carregando material…</div>`;
+    const data = await loadLessons(month.id);
+    if (learnTarget.m !== m || learnTarget.t !== t) return;
+    const L = data && data[t];
+    const done = !!state.checks[ck(m, t)];
+    const words = L ? [L.d, L.why, ...(L.ex || []).map(e => e.n || ''), ...(L.key || [])].join(' ').split(/\s+/).length : 0;
+    const mins = Math.max(3, Math.round(words / 160) + (L && L.ex ? L.ex.length * 2 : 0) + (L && L.viz ? 3 : 0));
+    const sec = (ic, title, body, cls = '') => `<section class="learn-sec ${cls}"><h2><span class="ls-ic">${svg(ic)}</span>${title}</h2>${body}</section>`;
+    const prev = t > 0 ? { m, t: t - 1 } : m > 0 ? { m: m - 1, t: D.months[m - 1].tasks.length - 1 } : null;
+    const next = t < month.tasks.length - 1 ? { m, t: t + 1 } : m < D.months.length - 1 ? { m: m + 1, t: 0 } : null;
+    const navBtn = (x, dir) => x ? `<button class="learn-nav ${dir}" data-action="open-lesson" data-m="${x.m}" data-t="${x.t}"><small>${dir === 'prev' ? '← Anterior' : 'Próximo →'}</small><b>${esc(D.months[x.m].tasks[x.t])}</b></button>` : '<span></span>';
+    const minutes = (state.focusLog || {})[month.id] || 0;
+
+    root.innerHTML = `
+      <div class="learn-grid">
+        <article class="learn-main">
+          <nav class="crumbs reveal"><button data-go="roadmap">Roadmap</button><span>/</span><button data-action="goto-phase" data-i="${m}">Fase ${month.phase} · ${esc(month.title)}</button></nav>
+          <header class="learn-head card glow-border reveal">
+            <span class="lh-art">${artImg(m, '140px')}</span>
+            <div class="lh-text">
+              <div class="eyebrow"><span class="eyebrow-dot"></span>Tópico ${t + 1} de ${month.tasks.length} · ${esc(month.skill)}</div>
+              <h1>${esc(month.tasks[t])}</h1>
+              <div class="lh-meta"><span>${svg('timer')}~${mins} min</span>${L && L.viz ? `<span>${svg('sparkle')}visual interativo</span>` : ''}<span class="${done ? 'ok' : ''}">${svg(done ? 'check' : 'target')}${done ? 'Estudado' : 'A estudar'}</span>${minutes ? `<span>${svg('flame')}${fmtMin(minutes)} na fase</span>` : ''}</div>
+            </div>
+          </header>
+          ${!L ? `<div class="card learn-empty reveal">${svg('pen')}<b>Material deste tópico ainda não foi escrito.</b><span>Use os links da fase e marque quando estudar.</span></div>` : `
+          ${sec('bookOpen', 'O que é', md(L.d), 'reveal')}
+          ${L.why ? sec('wrench', 'No seu dia a dia', md(L.why), 'why reveal') : ''}
+          ${L.viz ? sec('sparkle', 'Veja funcionando', '<div class="wg-host" id="lessonViz"></div>', 'reveal') : ''}
+          ${L.ex && L.ex.length ? sec('code', 'Exemplos', L.ex.map(e => `<div class="ex">${e.t ? `<h3>${esc(e.t)}</h3>` : ''}${codeBlock(e.code, e.lang || 'rust')}${e.n ? `<div class="ex-note">${md(e.n)}</div>` : ''}</div>`).join(''), 'reveal') : ''}
+          ${L.key && L.key.length ? sec('check', 'Pontos-chave', `<ul class="keys">${L.key.map(k => `<li>${inlineMd(k)}</li>`).join('')}</ul>`, 'reveal') : ''}
+          ${L.q ? sec('target', 'Teste rápido', `<div class="lq" data-lq><p class="lq-q">${inlineMd(L.q.q)}</p><div class="quiz-options">${L.q.o.map((o, i) => `<button class="quiz-opt" data-action="lesson-quiz" data-o="${i}"><span class="quiz-key">${'ABCD'[i]}</span><span>${inlineMd(o)}</span></button>`).join('')}</div><div class="lq-fb" hidden></div></div>`, 'reveal') : ''}
+          ${L.links && L.links.length ? sec('globe', 'Para ir além', `<div class="links">${L.links.map(([label, url]) => `<a class="link-card" href="${esc(url)}" target="_blank" rel="noopener"><span>${esc(label)}</span><small>${esc(url.replace(/^https?:\/\//, '').split('/')[0])}</small>${svg('arrowUR')}</a>`).join('')}</div>`, 'reveal') : ''}`}
+          <footer class="learn-foot card reveal">
+            ${checkRow({ kind: 'road', attrs: `data-m="${m}" data-t="${t}"`, checked: done, text: 'Estudei e pratiquei este tópico', xp: 20 })}
+            <div class="learn-navs">${navBtn(prev, 'prev')}${navBtn(next, 'next')}</div>
+          </footer>
+        </article>
+        <aside class="learn-side card reveal">
+          <div class="mini-title">Fase ${month.phase} · ${esc(month.title)}</div>
+          <ol class="topic-list">${month.tasks.map((x, k) => `<li><button class="${k === t ? 'on' : ''}${state.checks[ck(m, k)] ? ' done' : ''}" data-action="open-lesson" data-m="${m}" data-t="${k}"><i>${state.checks[ck(m, k)] ? svg('check') : k + 1}</i><span>${esc(x)}</span></button></li>`).join('')}</ol>
+          <button class="btn btn-ghost btn-sm" data-action="challenge" data-i="${m}">${svg('zap')}Desafio do mês</button>
+        </aside>
+      </div>`;
+    if (L && L.viz) window.CareerWidgets && window.CareerWidgets.mount($('#lessonViz'), L.viz);
+    let i = 0;
+    $$('.reveal', root).forEach(el => el.style.setProperty('--i', Math.min(i++, 8)));
+    root.classList.remove('in'); void root.offsetWidth; root.classList.add('in');
+    if (L && L.q) root.querySelector('[data-lq]')._q = L.q;
+    loadLessons(D.months[next ? next.m : m].id);
+  }
+
+  function updateLessonSide() {
+    const { m } = learnTarget;
+    $$('#learnRoot .topic-list button').forEach((b, k) => {
+      const d = !!state.checks[ck(m, k)];
+      if (b.classList.contains('done') !== d) { b.classList.toggle('done', d); b.querySelector('i').innerHTML = d ? svg('check') : k + 1; }
+    });
+  }
+
+  /* Próximo tópico (dashboard e missão do dia) + revisões espaçadas */
+  function renderStudySlots() {
+    const nt = nextTopic();
+    const key = nt ? `${nt.m}:${nt.t}` : 'done';
+    ['#todayNext', '#dailyNext'].forEach(sel => {
+      const el = $(sel);
+      if (el && el._k !== key) { el._k = key; el.innerHTML = topicCard(nt, sel === '#todayNext'); }
+    });
+    const rv = dueReviews();
+    const box = $('#dailyReviews');
+    if (!box) return;
+    const rkey = rv.map(r => r.key + r.stage).join(',');
+    if (box._k === rkey) return;
+    box._k = rkey;
+    box.hidden = !rv.length;
+    box.innerHTML = rv.length ? `<div class="mini-title">${svg('rotate')}Revisões de hoje · ${rv.length}</div>` + rv.slice(0, 5).map(r => `
+      <div class="review-row"><span class="rv-stage">${['1 dia', '7 dias', '30 dias'][r.stage]}</span><button class="rv-title" data-action="open-lesson" data-m="${r.m}" data-t="${r.t}">${esc(D.months[r.m].tasks[r.t])}</button><button class="btn btn-ghost btn-sm" data-action="review-done" data-key="${r.key}">${svg('check')}Revisei</button></div>`).join('') + (rv.length > 5 ? `<small class="wg-muted">+${rv.length - 5} para os próximos dias</small>` : '') : '';
+  }
+
+  function lessonQuiz(btn) {
+    const box = btn.closest('[data-lq]');
+    const q = box._q;
+    if (!q || box.dataset.done) return;
+    box.dataset.done = '1';
+    const o = +btn.dataset.o;
+    box.querySelectorAll('.quiz-opt').forEach((b, i) => { b.disabled = true; b.classList.add(i === q.a ? 'correct' : i === o ? 'wrong' : 'dim'); });
+    const fb = box.querySelector('.lq-fb');
+    fb.hidden = false;
+    fb.className = 'lq-fb quiz-feedback ' + (o === q.a ? 'ok' : 'bad');
+    fb.innerHTML = `<b>${o === q.a ? 'Correto!' : 'Não foi dessa vez.'}</b><p>${inlineMd(q.e || '')}</p>`;
+    if (o === q.a) FX.burstFrom(btn, { count: 14, power: 5 });
+  }
+
+  /* =======================================================================
      Ações
      ======================================================================= */
   function englishCheckin() {
@@ -1108,6 +1325,13 @@
     'save-sentence': saveSentence,
     'save-journal': saveJournal,
     'speak': speak,
+    'open-lesson': el => { closeModal(); openLesson(+el.dataset.m, +el.dataset.t); },
+    'lesson-quiz': lessonQuiz,
+    'review-done': el => { markReviewed(el.dataset.key); toast('Revisão registrada', 'Próxima revisão agendada.', { icon: 'rotate', color: '#9d7bff' }); },
+    'copy-code': el => {
+      const code = el.closest('.code-card').querySelector('code').textContent;
+      (navigator.clipboard ? navigator.clipboard.writeText(code) : Promise.reject()).then(() => { el.lastChild.textContent = 'Copiado!'; setTimeout(() => { el.lastChild.textContent = 'Copiar'; }, 1400); }).catch(() => toast('Não foi possível copiar', '', { icon: 'x', color: '#ff7a8f' }));
+    },
     'quiz-start': startQuiz,
     'quiz-answer': el => answerQuiz(+el.dataset.o),
     'quiz-next': () => { if (quiz) { quiz.idx++; renderQuiz(); } },
@@ -1126,7 +1350,14 @@
     const kind = el.dataset.kind;
     let xp = XP_BY_KIND[kind] || 0;
     switch (kind) {
-      case 'road': state.checks[ck(+el.dataset.m, +el.dataset.t)] = on; break;
+      case 'road': {
+        const key = ck(+el.dataset.m, +el.dataset.t);
+        state.checks[key] = on;
+        state.reviews = state.reviews || {};
+        if (on) state.reviews[key] = { stage: 0, due: addDays(REVIEW_GAPS[0]) }; else delete state.reviews[key];
+        $$(`input[data-kind="road"][data-m="${el.dataset.m}"][data-t="${el.dataset.t}"]`).forEach(x => { if (x !== el) syncCheck(x, on); });
+        break;
+      }
       case 'today':
         setTodayDone(i, on);
         $$(`input[data-kind="today"][data-i="${i}"]`).forEach(x => syncCheck(x, on));

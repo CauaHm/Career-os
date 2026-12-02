@@ -220,7 +220,10 @@
       if (only) return body;
       return side === 'q' ? `<span class="cloze">[${hint ? esc(hint) : '…'}]</span>` : `<span class="cloze">${body}</span>`;
     });
-    return only ? found.join(', ') : out;
+    if (!only) return out;
+    /* A mesma resposta repetida na lacuna (ex.: "afraid" duas vezes na nota) conta uma vez só. */
+    const seen = new Set();
+    return found.filter(b => { const k = stripHtml(b).trim().toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).join(', ');
   }
   function applyField(name, filters, ctx) {
     if (name === 'FrontSide') return ctx.front || '';
@@ -874,7 +877,8 @@
     let typedOk = null;
     const cmp = host.shadowRoot.querySelector('.type-cmp');
     if (cmp) {
-      const norm = v => v.normalize('NFC').trim().toLowerCase().replace(/\s+/g, ' ');
+      /* compara sem diferenciar maiúsculas/espaços; partes repetidas separadas por vírgula contam uma vez */
+      const norm = v => [...new Set(v.normalize('NFC').toLowerCase().split(',').map(x => x.trim().replace(/\s+/g, ' ')).filter(Boolean))].join(', ');
       const exp = cmp.dataset.expected || '';
       if (!exp) cmp.innerHTML = typedVal && typedVal.trim() ? `<span>${esc(typedVal)}</span>` : '';
       else if (typedVal && typedVal.trim()) {

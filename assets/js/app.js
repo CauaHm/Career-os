@@ -11,8 +11,8 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const KEY = 'careerOS';
-  const VIEWS = ['dashboard', 'daily', 'roadmap', 'skills', 'english', 'achievements', 'learn'];
-  const TITLES = { dashboard: 'Visão geral', daily: 'Missão do dia', roadmap: 'Roadmap', skills: 'Skills', english: 'English lab', achievements: 'Conquistas', learn: 'Estudo' };
+  const VIEWS = ['dashboard', 'daily', 'roadmap', 'skills', 'english', 'flash', 'achievements', 'learn'];
+  const TITLES = { dashboard: 'Visão geral', daily: 'Missão do dia', roadmap: 'Roadmap', skills: 'Skills', english: 'English lab', flash: 'Flashcards', achievements: 'Conquistas', learn: 'Estudo' };
   const reduced = FX.reduced;
 
   const pad = n => String(n).padStart(2, '0');
@@ -128,7 +128,8 @@
     const progress = done / total;
     const english = count(state.english);
     const monthCh = count(state.monthChallenges);
-    const xp = done * 20 + dailyTaskCount() * 10 + count(state.challengeChecks) * 50 + count(state.extraChecks) * 30 + english * 15 + monthCh * 50;
+    const flashReviews = (state.flash && state.flash.total) || 0;
+    const xp = done * 20 + dailyTaskCount() * 10 + count(state.challengeChecks) * 50 + count(state.extraChecks) * 30 + english * 15 + monthCh * 50 + Math.floor(flashReviews / 5);
     const st = streak();
     const phasesDone = phases.filter(p => p.complete).length;
     const skills = D.skillGroups.map(g => {
@@ -141,7 +142,7 @@
     });
     const model = {
       total, done, progress, pct: Math.round(progress * 100), phases, active: activeMonth(),
-      xp, lvl: levelFor(xp), streak: st, english, monthCh, phasesDone,
+      xp, lvl: levelFor(xp), streak: st, english, monthCh, phasesDone, flashReviews,
       assessments: (state.assessments || []).length, checkup: lastCheckup(),
       nextIdx: phases.findIndex(p => !p.complete), skills,
       skillsAvg: skills.reduce((n, s) => n + s.ratio, 0) / skills.length
@@ -659,6 +660,8 @@
     currentRoute = route;
     if (v === 'learn') renderLesson();
     current = v;
+    if (v === 'flash' && window.CareerFlash) window.CareerFlash.open($('#flashRoot'));
+    if (v === 'daily') renderFlashSlot();
     $$('.view').forEach(s => {
       const on = s.dataset.view === v;
       s.classList.toggle('active', on);
@@ -932,10 +935,11 @@
   const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
   function commands() {
-    const nav = [['dashboard', 'Visão geral', 'home'], ['daily', 'Missão do dia', 'target'], ['roadmap', 'Roadmap', 'map'], ['skills', 'Skills', 'hex'], ['english', 'English lab', 'languages'], ['achievements', 'Conquistas', 'trophy']];
+    const nav = [['dashboard', 'Visão geral', 'home'], ['daily', 'Missão do dia', 'target'], ['roadmap', 'Roadmap', 'map'], ['skills', 'Skills', 'hex'], ['english', 'English lab', 'languages'], ['flash', 'Flashcards', 'layers'], ['achievements', 'Conquistas', 'trophy']];
     return [
       ...nav.map(([v, l, ic]) => ({ group: 'Navegar', label: l, icon: ic, run: () => showView(v) })),
       { group: 'Ações', label: 'Backup e sincronização', icon: 'database', hint: 'dados', run: openData },
+      { group: 'Ações', label: 'Estudar flashcards (Anki)', icon: 'layers', hint: 'cards', run: () => showView('flash') },
       { group: 'Ações', label: timer.running ? 'Pausar Pomodoro' : 'Iniciar Pomodoro', icon: 'timer', run: () => { showView('daily'); toggleTimer(); } },
       { group: 'Ações', label: 'Registrar prática de inglês', icon: 'check', run: englishCheckin },
       { group: 'Ações', label: 'Abrir desafio do mês atual', icon: 'zap', run: () => openChallenge(activeMonth()) },
@@ -1378,6 +1382,7 @@
       const el = $(sel);
       if (el && el._k !== key) { el._k = key; el.innerHTML = topicCard(nt, sel === '#todayNext'); }
     });
+    renderFlashSlot();
     const rv = dueReviews();
     const box = $('#dailyReviews');
     if (!box) return;
@@ -1387,6 +1392,22 @@
     box.hidden = !rv.length;
     box.innerHTML = rv.length ? `<div class="mini-title">${svg('rotate')}Revisões de hoje · ${rv.length}</div>` + rv.slice(0, 5).map(r => `
       <div class="review-row"><span class="rv-stage">${['1 dia', '7 dias', '30 dias'][r.stage]}</span><button class="rv-title" data-action="open-lesson" data-m="${r.m}" data-t="${r.t}">${esc(D.months[r.m].tasks[r.t])}</button><button class="btn btn-ghost btn-sm" data-action="review-done" data-key="${r.key}">${svg('check')}Revisei</button></div>`).join('') + (rv.length > 5 ? `<small class="wg-muted">+${rv.length - 5} para os próximos dias</small>` : '') : '';
+  }
+
+  let flashSlotBusy = false;
+  function renderFlashSlot() {
+    const el = $('#dailyFlash');
+    if (!el || !window.CareerFlash || flashSlotBusy) return;
+    flashSlotBusy = true;
+    window.CareerFlash.summary().then(s => {
+      const k = [s.due, s.neu, s.today, s.any].join(':');
+      if (el._k === k) return;
+      el._k = k;
+      el.innerHTML = `<button class="flash-slot" data-go="flash">
+        <span class="flash-slot-ic">${svg('layers')}</span>
+        <span class="flash-slot-text"><small>Flashcards de hoje</small><b>${!s.any ? 'Comece seu baralho de inglês' : s.due + s.neu ? `${s.due} para revisar · ${s.neu} novas` : 'Tudo em dia'}</b>${s.today ? `<em>${s.today} feitas hoje</em>` : ''}</span>
+        <span class="btn btn-ghost btn-sm">${svg('play')}Estudar</span></button>`;
+    }).catch(() => {}).finally(() => { flashSlotBusy = false; });
   }
 
   function lessonQuiz(btn) {
@@ -1576,6 +1597,7 @@
       const go = t.closest('[data-go]');
       if (go) { e.preventDefault(); showView(go.dataset.go); return; }
       const act = t.closest('[data-action]');
+      if (act && !ACTIONS[act.dataset.action] && window.CareerFlash && window.CareerFlash.actions[act.dataset.action]) { window.CareerFlash.actions[act.dataset.action](act, e); return; }
       if (act && ACTIONS[act.dataset.action]) {
         if (act.dataset.action === 'toggle-phase' && t.closest('label, input, .phase-body')) return;
         ACTIONS[act.dataset.action](act, e);
@@ -1700,6 +1722,13 @@
       setTimeout(() => toast('Roadmap atualizado', 'As fases mudaram; seu checklist antigo foi guardado à parte.', { icon: 'map', color: '#9d7bff', duration: 6000 }), 1600);
     }
   }
+
+  /* Ponte para módulos carregados à parte (flash.js). */
+  window.CareerApp = {
+    state: () => state, persist, toast, svg, iso, refresh, openModal, closeModal,
+    hydrate: hydrateIcons, go: v => showView(v), current: () => current,
+    logActivity: () => { logActivity(); persist(); }
+  };
 
   init();
 })();

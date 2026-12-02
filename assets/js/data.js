@@ -119,6 +119,7 @@
     target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>',
     map: '<path d="M9 4.5 3.5 6.5v13l5.5-2 6 2 5.5-2v-13l-5.5 2z"/><path d="M9 4.5v13M15 6.5v13"/>',
     hex: '<path d="M12 2.8 20 7.4v9.2l-8 4.6-8-4.6V7.4z"/><path d="M12 7.6 16 10v4.2l-4 2.3-4-2.3V10z"/>',
+    layers: '<rect x="3.5" y="7.5" width="13" height="13" rx="2.5"/><path d="M7.5 7.5V5.5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/>',
     languages: '<path d="M4 6h9M8.5 4v2M6.5 6c.6 3.6 2.8 6.4 6 7.6M11 6c-.6 4-3 7-6.5 8.4"/><path d="m13 20 3.5-8.5L20 20M14.3 17h4.4"/>',
     trophy: '<path d="M8 4h8v5.5a4 4 0 0 1-8 0z"/><path d="M8 6H5.5a2.5 2.5 0 0 0 2.6 4M16 6h2.5a2.5 2.5 0 0 1-2.6 4"/><path d="M12 13.5V17M9.5 17h5l.5 3.5H9z"/>',
     play: '<path d="M7.5 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L8.7 4.5a.8.8 0 0 0-1.2.7z" fill="currentColor" stroke="none"/>',

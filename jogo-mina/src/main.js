@@ -257,14 +257,14 @@ function runeTexture() {
   });
 }
 const runeTex = runeTexture();
-function buildGoal(gold, idx) {
+function buildGoal(gold, idx, sides) {
   const g = new THREE.Group();
   const hidden = new THREE.Group();
   const side = new THREE.MeshStandardMaterial({ color: 0x2a1a35, roughness: .9 });
   const top = new THREE.MeshStandardMaterial({ map: runeTex, emissive: 0xffffff, emissiveMap: runeTex, emissiveIntensity: .5, roughness: .6 });
   const slab = new THREE.Mesh(new THREE.BoxGeometry(.96, .3, .96), [side, side, top, side, side, side]); slab.position.y = .15; hidden.add(slab);
   hidden.userData.topMat = top;
-  const content = buildTile([1, 1, 1, 1], true, 900 + idx);
+  const content = buildTile(sides, true, 900 + idx);
   const pile = new THREE.Group(); const r = rng(77 + idx);
   const n = gold ? 26 : 14;
   for (let i = 0; i < n; i++) {
@@ -360,8 +360,14 @@ let lastNames = [];
 function buildDeck() {
   const d = []; let id = 1;
   const P = (name, sides, link, n) => { for (let i = 0; i < n; i++) d.push({ id: id++, kind: 'path', name, sides, link }); };
-  P('Cruzamento', [1, 1, 1, 1], true, 5); P('Bifurcação', [1, 1, 1, 0], true, 10); P('Reta', [1, 0, 1, 0], true, 8); P('Curva', [1, 1, 0, 0], true, 8);
-  P('Beco cruzado', [1, 1, 1, 1], false, 1); P('Beco em T', [1, 1, 1, 0], false, 1); P('Beco reto', [1, 0, 1, 0], false, 1); P('Beco curvo', [1, 1, 0, 0], false, 1); P('Beco', [1, 0, 0, 0], false, 2);
+  // 40 túneis (31 normais + 9 becos). Só giram 180°, então cada orientação conta.
+  P('Cruzamento', [1, 1, 1, 1], true, 5);
+  P('Bifurcação', [1, 1, 1, 0], true, 5); P('Bifurcação', [1, 1, 0, 1], true, 5);
+  P('Reta', [1, 0, 1, 0], true, 4); P('Reta', [0, 1, 0, 1], true, 3);
+  P('Curva', [1, 1, 0, 0], true, 5); P('Curva', [1, 0, 0, 1], true, 4);
+  P('Beco', [1, 0, 0, 0], false, 1); P('Beco', [0, 1, 0, 0], false, 1); P('Beco cruzado', [1, 1, 1, 1], false, 1);
+  P('Beco em T', [1, 1, 1, 0], false, 1); P('Beco em T', [1, 1, 0, 1], false, 1); P('Beco reto', [1, 0, 1, 0], false, 1);
+  P('Beco reto', [0, 1, 0, 1], false, 1); P('Beco curvo', [1, 1, 0, 0], false, 1); P('Beco curvo', [1, 0, 0, 1], false, 1);
   const A = (kind, tools, n) => { for (let i = 0; i < n; i++) d.push({ id: id++, kind, tools }); };
   for (const t of ['pick', 'lamp', 'cart']) { A('break', [t], 3); A('repair', [t], 2); }
   A('repair', ['pick', 'lamp'], 1); A('repair', ['pick', 'cart'], 1); A('repair', ['lamp', 'cart'], 1);
@@ -428,22 +434,30 @@ function addCell(x, y, type, sides, link, mesh, extra = {}) {
 }
 function startGame(names) {
   lastNames = names.slice();
-  const n = names.length;
-  const sabs = { 3: 1, 4: 1, 5: 2, 6: 2, 7: 2, 8: 3, 9: 3, 10: 3 }[n];
+  state.round = 0; state.log = [];
+  state.nuggets = shuffle([...Array(16).fill(1), ...Array(8).fill(2), ...Array(4).fill(3)]);
+  state.players = names.map((name, i) => ({ name, gold: 0, color: COLORS[i], hand: [], role: 'min', broken: {} }));
+  state.cur = Math.floor(Math.random() * names.length);
+  startRound();
+}
+function startRound() {
+  state.round++;
+  const n = state.players.length;
+  const sabs = { 3: 1, 4: 1, 5: 2, 6: 2, 7: 3, 8: 3, 9: 3, 10: 4 }[n];
   const roles = shuffle([...Array(sabs).fill('sab'), ...Array(n + 1 - sabs).fill('min')]);
   state.spare = roles[n];
   const handSize = n <= 5 ? 6 : n <= 7 ? 5 : 4;
-  state.deck = buildDeck(); state.discards = 0; state.log = []; state.seen = new Set(); state.peek = null;
-  state.players = names.map((name, i) => ({ name, role: roles[i], hand: state.deck.splice(0, handSize), broken: { pick: false, lamp: false, cart: false }, color: COLORS[i] }));
+  state.deck = buildDeck(); state.discards = 0; state.seen = new Set(); state.peek = null; state.lastPlacer = null;
+  state.players.forEach((p, i) => { p.role = roles[i]; p.hand = state.deck.splice(0, handSize); p.broken = { pick: false, lamp: false, cart: false }; });
   clearBoard();
   addCell(0, 0, 'start', [1, 1, 1, 1], true, buildStart());
   const goldIdx = Math.floor(Math.random() * 3);
-  GOAL_YS.forEach((y, i) => addCell(GOAL_X, y, 'goal', [1, 1, 1, 1], true, buildGoal(i === goldIdx, i), { gold: i === goldIdx, revealed: false }));
+  const stoneShapes = shuffle([[1, 0, 0, 1], [1, 1, 0, 0]]);
+  GOAL_YS.forEach((y, i) => { const gold = i === goldIdx, base = gold ? [1, 1, 1, 1] : stoneShapes.pop(); addCell(GOAL_X, y, 'goal', base, true, buildGoal(gold, i, base), { gold, base, revealed: false }); });
   // animação de entrada
   [...state.board.values()].forEach((c, i) => { const m = c.mesh; m.position.y = 6; tween(.9, (k) => m.position.y = 6 * (1 - k), null, ease.outBounce); });
-  state.cur = Math.floor(Math.random() * n);
   state.phase = 'pass';
-  log(`A expedição começa! ${n} jogadores, mão de ${handSize} cartas.`);
+  log(`⛏ Rodada ${state.round} de 3 — ${n} jogadores, mão de ${handSize} cartas.`);
   $('#setup').classList.add('hidden'); $('#over').classList.add('hidden'); $('#hud').classList.remove('hidden');
   flyCamHome();
   updatePiles(); renderAll(); showPass();
@@ -508,7 +522,7 @@ function selectCard(card) {
 }
 function rotate(dir) {
   if (!state.sel || state.sel.kind !== 'path') return;
-  state.rot = (state.rot + dir + 4) % 4; sfx.rotate();
+  state.rot = (state.rot + 2) % 4; sfx.rotate();
   updateGhost(true); renderHand();
 }
 function updateModeTip() {
@@ -599,6 +613,7 @@ function placeTile(card, x, y, sides) {
     tween(.25, (k) => mesh.scale.setScalar(1.15 - .15 * k), null, ease.outBack);
     checkGoals();
   }, ease.outBounce);
+  state.lastPlacer = state.cur;
   log(`${curP().name} cavou um túnel (${card.name})${card.link ? '' : ' 🤨'}`);
   afterAction();
 }
@@ -632,6 +647,10 @@ function checkGoals() {
     for (let d = 0; d < 4; d++) { const nb = cellAt(c.x + DX[d], c.y + DY[d]); if (nb && reach.has(key(nb.x, nb.y)) && nb.sides[OPP(d)]) hit = true; }
     if (!hit) continue;
     c.revealed = true;
+    // vira a carta de destino (0° ou 180°) para encaixar no caminho que chegou, se possível
+    const arr = []; for (let d = 0; d < 4; d++) { const nb = cellAt(c.x + DX[d], c.y + DY[d]); if (nb && reach.has(key(nb.x, nb.y)) && nb.sides[OPP(d)]) arr.push(d); }
+    const rot = arr.some((d) => c.base[d]) ? 0 : 2;
+    c.sides = rotSides(c.base, rot); c.mesh.userData.content.rotation.y = -rot * Math.PI / 2;
     if (c.gold) { state.phase = 'ending'; $('#rolePeek').classList.add('hidden'); renderAll(); }
     if (state.peek === c) state.peek = null; // já revelado de verdade
     else flipGoal(c, true);
@@ -651,16 +670,51 @@ function gameOver(winner) {
   $('#rolePeek').classList.add('hidden'); $('#roleTag').classList.add('hidden'); $('#pass').classList.add('hidden');
   for (const c of state.board.values()) if (hiddenGoal(c)) { c.revealed = true; flipGoal(c, true); }
   if (winner === 'sab') { sfx.lose(); log('🧨 As cartas acabaram. Os sabotadores venceram!'); }
-  setTimeout(() => {
-    $('#overTitle').innerHTML = winner === 'min' ? '⛏️ <span style="color:var(--min)">Mineradores venceram!</span>' : '🧨 <span style="color:var(--sab)">Sabotadores venceram!</span>';
-    $('#overSub').textContent = winner === 'min' ? 'O ouro foi encontrado.' : 'O baralho acabou e ninguém chegou ao ouro.';
-    $('#overTable').innerHTML = state.players.map((p) => `<tr><td><span style="color:${p.color}">●</span> ${p.name}</td><td>${p.role === 'min' ? '⛏️ Minerador' : '🧨 Sabotador'}</td><td class="${p.role === winner ? 'win' : ''}">${p.role === winner ? '🏆 venceu' : ''}</td></tr>`).join('')
-      + `<tr><td style="opacity:.6">Papel que sobrou</td><td style="opacity:.6">${state.spare === 'min' ? '⛏️ Minerador' : '🧨 Sabotador'}</td><td></td></tr>`;
-    $('#over').classList.remove('hidden');
-  }, winner === 'sab' ? 1400 : 300);
+  state.winner = winner; state.roundGold = state.players.map(() => 0);
+  state.nextStart = (state.cur + 1) % state.players.length;
+  const n = state.players.length;
+  if (winner === 'min') {
+    // quem achou o ouro compra pepitas (uma por jogador, máx. 9) e escolhe primeiro; depois segue no sentido anti-horário entre os mineradores
+    state.offer = state.nuggets.splice(0, Math.min(n, 9)).sort((a, b) => b - a);
+    const order = []; const f = state.lastPlacer ?? state.cur;
+    for (let k = 0; k < n; k++) { const i = (f - k + n) % n; if (state.players[i].role === 'min') order.push(i); }
+    state.chooseOrder = order; state.chooseK = 0;
+  } else {
+    const sabs = state.players.filter((p) => p.role === 'sab');
+    const each = sabs.length === 1 ? 4 : sabs.length <= 3 ? 3 : 2;
+    state.players.forEach((p, i) => { if (p.role === 'sab') { p.gold += each; state.roundGold[i] = each; } });
+    state.offer = [];
+  }
+  setTimeout(() => { renderOver(); $('#over').classList.remove('hidden'); }, winner === 'sab' ? 1400 : 300);
   renderAll();
 }
-$('#againBtn').onclick = () => startGame(lastNames);
+function renderOver() {
+  const winner = state.winner, last = state.round >= 3, done = !state.offer.length;
+  $('#overTitle').innerHTML = (winner === 'min' ? '⛏️ <span style="color:var(--min)">Mineradores venceram!</span>' : '🧨 <span style="color:var(--sab)">Sabotadores venceram!</span>') + `<div style="font-size:15px;opacity:.6;margin-top:4px">Rodada ${state.round} de 3</div>`;
+  $('#overSub').textContent = winner === 'min' ? `O ouro foi encontrado${state.lastPlacer != null ? ' por ' + state.players[state.lastPlacer].name : ''}.` : 'As cartas acabaram e ninguém chegou ao ouro.';
+  const chooser = done ? null : state.chooseOrder[state.chooseK % state.chooseOrder.length];
+  $('#overTable').innerHTML = state.players.map((p, i) => `<tr style="${i === chooser ? 'background:rgba(255,180,60,.12)' : ''}"><td><span style="color:${p.color}">●</span> ${p.name}</td><td>${p.role === 'min' ? '⛏️ Minerador' : '🧨 Sabotador'}</td><td class="${p.role === winner ? 'win' : ''}">${state.roundGold[i] ? '+' + state.roundGold[i] + ' 💰' : ''}</td><td style="text-align:right">Total: <b style="color:var(--amber)">${p.gold}</b> 💰</td></tr>`).join('')
+    + `<tr><td style="opacity:.6">Papel que sobrou</td><td style="opacity:.6">${state.spare === 'min' ? '⛏️ Minerador' : '🧨 Sabotador'}</td><td></td><td></td></tr>`;
+  const ga = $('#goldArea');
+  if (!done) {
+    ga.innerHTML = `<div style="text-align:center;margin-bottom:8px"><b style="color:${state.players[chooser].color}">${state.players[chooser].name}</b>, escolha uma pepita:</div><div class="row">` + state.offer.map((v, k) => `<button class="nug" data-k="${k}">${'💰'.repeat(v)}<br><b>${v}</b></button>`).join('') + '</div>';
+    ga.querySelectorAll('.nug').forEach((b) => b.onclick = () => {
+      const v = state.offer.splice(+b.dataset.k, 1)[0]; state.players[chooser].gold += v; state.roundGold[chooser] += v; state.chooseK++;
+      tone(700 + v * 200, .25, 'triangle', .12); renderOver(); renderPlayers();
+    });
+  } else if (last) {
+    const max = Math.max(...state.players.map((p) => p.gold));
+    const champs = state.players.filter((p) => p.gold === max).map((p) => p.name);
+    ga.innerHTML = `<div style="text-align:center;font-size:22px;margin:6px 0">🏆 Fim das 3 rodadas! ${champs.length > 1 ? 'Empate entre' : 'Mais rico:'} <b style="color:var(--amber)">${champs.join(' e ')}</b> com ${max} pepitas</div>`;
+    if (!state.finalSfx) { state.finalSfx = true; sfx.gold(); }
+  } else ga.innerHTML = '';
+  const ab = $('#againBtn'); ab.disabled = !done;
+  ab.textContent = last ? '🔁 Nova partida' : `▶ Rodada ${state.round + 1}`;
+}
+$('#againBtn').onclick = () => {
+  if (state.round >= 3) { state.finalSfx = false; startGame(lastNames); return; }
+  state.cur = state.nextStart; $('#over').classList.add('hidden'); startRound();
+};
 $('#newBtn').onclick = () => { $('#over').classList.add('hidden'); $('#hud').classList.add('hidden'); $('#setup').classList.remove('hidden'); };
 $('#lookBtn').onclick = () => { $('#over').classList.add('hidden'); toast('Clique em 🎥 no topo para voltar ao placar'); $('#camBtn').dataset.over = '1'; };
 
@@ -736,7 +790,7 @@ function renderPlayers() {
   const el = $('#players');
   el.innerHTML = state.players.map((p, i) => `<div class="pl ${i === state.cur && state.phase !== 'over' ? 'cur' : ''} ${playerTargetable(p) ? 'target' : ''}" data-i="${i}">
     <span class="dot" style="background:${p.color};box-shadow:0 0 8px ${p.color}"></span><span class="nm">${p.name}</span>
-    <span class="cards">🂠${p.hand.length}</span>
+    <span class="cards">🂠${p.hand.length} · 💰${p.gold}</span>
     <span class="tools">${Object.keys(TOOLS).map((t) => `<span class="tool ${p.broken[t] ? 'broken' : ''}" title="${TOOLS[t].name}${p.broken[t] ? ' (quebrada)' : ''}">${TOOLS[t].icon}</span>`).join('')}</span></div>`).join('');
   el.querySelectorAll('.pl').forEach((d) => d.onclick = () => onPlayerClick(+d.dataset.i));
 }
@@ -744,7 +798,7 @@ function renderLog() { $('#log').innerHTML = state.log.map((l) => `<div>${l}</di
 function renderAll() {
   renderPlayers(); renderHand(); renderLog();
   $('#curName').textContent = curP()?.name || '—'; $('#curName').style.color = curP()?.color || '';
-  $('#deckCount').textContent = state.deck.length;
+  $('#deckCount').textContent = state.deck.length; const rn = $('#roundNum'); if (rn) rn.textContent = state.round;
   $('#phaseInfo').textContent = state.phase === 'turn' ? (state.acted ? '✔ Ação feita — encerre o turno' : 'Jogue ou descarte 1 carta') : '';
   updateModeTip();
 }

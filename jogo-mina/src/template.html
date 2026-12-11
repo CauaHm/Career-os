@@ -104,6 +104,8 @@ details li{margin:4px 0;line-height:1.4}
 #over td{padding:8px;border-bottom:1px solid rgba(255,255,255,.08)}
 #over h2{text-align:center;font-size:34px;margin:4px 0}
 .win{color:var(--ok);font-weight:700}
+.nug{min-width:64px;font-size:18px;line-height:1.3;background:linear-gradient(#5a4012,#2a1c06);border-color:#ffcf6a}
+.nug:hover{transform:translateY(-4px) scale(1.08)}
 #modeTip{position:absolute;left:50%;bottom:180px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--amber);padding:6px 14px;border-radius:10px;font-size:14px;white-space:nowrap}
 @media (max-width:800px){#log{display:none}.card{width:74px;height:106px}.card .rotc canvas{width:64px;height:64px}h1{font-size:36px}#hint{display:none}}
 </style>
@@ -113,7 +115,7 @@ details li{margin:4px 0;line-height:1.4}
 
 <div id="hud" class="hidden">
   <div id="players"></div>
-  <div id="topbar"><span>Vez de <b id="curName">—</b></span><span>🂠 Baralho: <b id="deckCount">0</b></span><span id="phaseInfo"></span></div>
+  <div id="topbar"><span>Vez de <b id="curName">—</b></span><span>Rodada <b id="roundNum">1</b>/3</span><span>🂠 Baralho: <b id="deckCount">0</b></span><span id="phaseInfo"></span></div>
   <div id="topright"><button id="muteBtn" title="Som">🔊</button><button id="camBtn" title="Recentralizar câmera">🎥</button><button id="rulesBtn" title="Regras">❓</button></div>
   <div id="log"></div>
   <div id="modeTip" class="hidden"></div>
@@ -144,11 +146,13 @@ details li{margin:4px 0;line-height:1.4}
         <li><b>Papéis secretos:</b> cada um recebe em segredo um papel — <b style="color:var(--min)">Minerador</b> (quer chegar ao ouro) ou <b style="color:var(--sab)">Sabotador</b> (quer que o baralho acabe sem ninguém achar o ouro). Sempre sobra um papel escondido, então ninguém sabe quantos sabotadores há.</li>
         <li><b>Destinos:</b> no fim da mina há 3 cartas viradas. Só uma tem ouro.</li>
         <li><b>No seu turno:</b> jogue UMA carta ou descarte UMA. Depois você compra automaticamente.</li>
-        <li><b>Túneis:</b> precisam encostar num túnel conectado à entrada, e todos os lados precisam combinar com os vizinhos (aberto com aberto, rocha com rocha). Gire com R ou clique direito. Becos sem saída (centro de rocha) não levam a lugar nenhum…</li>
+        <li><b>Túneis:</b> precisam encostar num túnel conectado à entrada, e todos os lados precisam combinar com os vizinhos (aberto com aberto, rocha com rocha). As cartas só giram 180° (R ou clique direito). Becos sem saída (centro de rocha) não levam a lugar nenhum…</li>
         <li><b>Quebrar ferramenta</b> (⛏️ 🏮 🛒): jogue em outro jogador. Com qualquer ferramenta quebrada ele não pode colocar túneis.</li>
         <li><b>Consertar:</b> conserta uma ferramenta de qualquer jogador (inclusive você).</li>
         <li><b>Mapa:</b> espie em segredo um destino. <b>Desabamento:</b> destrói um túnel já colocado.</li>
-        <li>Quando um caminho conectado chega a um destino, ele é revelado. Ouro = <b style="color:var(--min)">mineradores vencem</b>. Se as cartas acabarem antes = <b style="color:var(--sab)">sabotadores vencem</b>.</li>
+        <li>Quando um caminho conectado chega a um destino, ele é revelado. Ouro = <b style="color:var(--min)">mineradores vencem</b> a rodada. Se todas as cartas acabarem antes = <b style="color:var(--sab)">sabotadores vencem</b>.</li>
+        <li><b>Pepitas:</b> se os mineradores vencem, quem chegou ao ouro compra uma pepita por jogador (máx. 9), escolhe uma e o resto vai passando no sentido anti-horário só entre os mineradores. Se os sabotadores vencem: 1 sabotador ganha 4, 2–3 ganham 3 cada, 4 ganham 2 cada.</li>
+        <li><b>3 rodadas</b> (papéis sorteados de novo a cada uma). Quem tiver mais pepitas no final vence.</li>
         <li>É jogo de passar o computador: quando aparecer “Passe para…”, só a pessoa da vez olha a tela.</li>
       </ul>
     </details>
@@ -181,7 +185,8 @@ details li{margin:4px 0;line-height:1.4}
     <h2 id="overTitle"></h2>
     <div class="sub" id="overSub"></div>
     <table id="overTable"></table>
-    <div class="row"><button id="againBtn" class="primary big">🔁 Jogar de novo</button><button id="newBtn">Mudar jogadores</button><button id="lookBtn">👀 Ver a mina</button></div>
+    <div id="goldArea"></div>
+    <div class="row"><button id="againBtn" class="primary big">▶ Próxima rodada</button><button id="newBtn">Mudar jogadores</button><button id="lookBtn">👀 Ver a mina</button></div>
   </div>
 </div>
 

@@ -11,8 +11,9 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const KEY = 'careerOS';
-  const VIEWS = ['dashboard', 'daily', 'roadmap', 'skills', 'english', 'flash', 'achievements', 'learn'];
-  const TITLES = { dashboard: 'Visão geral', daily: 'Missão do dia', roadmap: 'Roadmap', skills: 'Skills', english: 'English lab', flash: 'Flashcards', achievements: 'Conquistas', learn: 'Estudo' };
+  const VIEWS = ['dashboard', 'daily', 'notes', 'roadmap', 'skills', 'english', 'flash', 'world', 'achievements', 'learn'];
+  const TITLES = { dashboard: 'Visão geral', daily: 'Missão do dia', roadmap: 'Roadmap', skills: 'Skills', english: 'English lab', flash: 'Flashcards', achievements: 'Conquistas', learn: 'Estudo', notes: 'Notas', world: 'Sua ilha' };
+  const Quest = window.CareerQuest;
   const reduced = FX.reduced;
 
   const pad = n => String(n).padStart(2, '0');
@@ -71,16 +72,6 @@
     return Math.max(0, Math.min(D.months.length - 1, idx));
   }
 
-  function streak() {
-    const set = new Set(state.activity);
-    if (!set.size) return 0;
-    const d = new Date();
-    if (!set.has(iso(d))) d.setDate(d.getDate() - 1);
-    let n = 0;
-    while (set.has(iso(d))) { n++; d.setDate(d.getDate() - 1); }
-    return n;
-  }
-
   function activityMap() {
     const m = {};
     state.activity.forEach(k => { m[k] = (m[k] || 0) + 1; });
@@ -129,8 +120,8 @@
     const english = count(state.english);
     const monthCh = count(state.monthChallenges);
     const flashReviews = (state.flash && state.flash.total) || 0;
-    const xp = done * 20 + dailyTaskCount() * 10 + count(state.challengeChecks) * 50 + count(state.extraChecks) * 30 + english * 15 + monthCh * 50 + Math.floor(flashReviews / 5);
-    const st = streak();
+    const xp = done * 20 + dailyTaskCount() * 10 + count(state.challengeChecks) * 50 + count(state.extraChecks) * 30 + english * 15 + monthCh * 50 + Math.floor(flashReviews / 5) + ((state.study && state.study.xp) || 0);
+    const st = Quest.streak();
     const phasesDone = phases.filter(p => p.complete).length;
     const skills = D.skillGroups.map(g => {
       let d = 0, t = 0;
@@ -596,7 +587,7 @@
     };
   }
 
-  let prev = null;
+  let prev = null, lastModel = null;
   function refresh() {
     if (builtDay !== iso()) { buildToday(); buildEnglishRoutine(); }
     const M = compute();
@@ -609,6 +600,8 @@
     renderAchievements(M);
     Scene.update(sceneData(M));
     if (current === 'learn') updateLessonSide();
+    lastModel = M;
+    Quest.render();
     if (prev) celebrate(prev, M);
     prev = M;
     return M;
@@ -643,7 +636,7 @@
   let current = null;
   const parseHash = () => {
     const r = location.hash.replace(/^#\/?/, '');
-    if (/^learn\/[\w-]+\/\d+$/.test(r)) return r;
+    if (/^learn\/[\w-]+\/\d+$/.test(r) || /^notes\/[\w-]+$/.test(r)) return r;
     return VIEWS.includes(r) && r !== 'learn' ? r : 'dashboard';
   };
   let currentRoute = null;
@@ -657,11 +650,21 @@
       else learnTarget = { m, t: +ti };
     } else if (!VIEWS.includes(v)) route = v = 'dashboard';
     if (route === currentRoute) return;
+    if (current === 'notes' && v !== 'notes' && window.CareerNotes) window.CareerNotes.leave();
+    if (current === 'world' && v !== 'world') Quest.close();
+    const sameNotes = current === 'notes' && v === 'notes';
     currentRoute = route;
+    if (sameNotes) {
+      if (!o.fromHistory) history.pushState(null, '', '#/' + route);
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      window.CareerNotes.open($('#notesRoot'), String(route).split('/')[1]);
+      return;
+    }
     if (v === 'learn') renderLesson();
     current = v;
     if (v === 'flash' && window.CareerFlash) window.CareerFlash.open($('#flashRoot'));
     if (v === 'daily') renderFlashSlot();
+    if (v === 'notes') window.CareerNotes.open($('#notesRoot'), String(route).split('/')[1]);
     $$('.view').forEach(s => {
       const on = s.dataset.view === v;
       s.classList.toggle('active', on);
@@ -685,6 +688,10 @@
       if (location.hash !== h) history[o.initial ? 'replaceState' : 'pushState'](null, '', h);
     }
     Scene.mount(v);
+    if (v === 'world') Quest.open();
+    document.body.dataset.view = v;
+    const more = $('#navMore');
+    if (more) more.classList.toggle('active', ['roadmap', 'skills', 'english', 'achievements', 'learn'].includes(v));
     $$('[data-count]', sec).forEach(el => FX.countUp(el, el._target != null ? el._target : 0, { from: 0 }));
     if (v === 'dashboard') {
       const hm = $('#heatmap');
@@ -698,7 +705,7 @@
 
   function moveIndicator() {
     const ind = $('#dockIndicator');
-    const btn = $('.nav-item.active');
+    const btn = $$('.nav-item.active').find(b => b.offsetParent);
     if (!ind || !btn) return;
     ind.style.width = btn.offsetWidth + 'px';
     ind.style.height = btn.offsetHeight + 'px';
@@ -769,14 +776,17 @@
     openModal(`
       <div class="modal-ic">${svg('reset')}</div>
       <h2 class="modal-title" id="modalTitle">Resetar todo o progresso?</h2>
-      <p class="modal-lede">Isso apaga checklists, XP, conquistas, notas, frases e diário salvos neste navegador. Não dá para desfazer.</p>
+      <p class="modal-lede">Isso apaga checklists, XP, conquistas, sequência, ilha, notas da sessão, frases e diário. As páginas em Notas ficam.${sync.account ? ' Com a conta, dá para voltar a um dia anterior em Conta e dados.' : ' Não dá para desfazer.'}</p>
       <div class="modal-actions"><button class="btn btn-ghost" data-action="close-modal" data-autofocus>Cancelar</button><button class="btn btn-solid-danger" data-action="confirm-reset">Resetar tudo</button></div>`);
   }
 
   function doReset() {
     try { localStorage.removeItem(KEY); } catch (e) { /* ok */ }
     state = blank();
+    state.roadmapVersion = ROADMAP_VERSION;
     prev = null;
+    persist();
+    Quest.settle();
     buildAll();
     refresh();
     closeModal();
@@ -785,22 +795,13 @@
 
   /* =======================================================================
      Dados: backup local e sincronização entre dispositivos
-     O código de sincronização fica em localStorage["careerOS.sync"], fora do estado,
-     para não ir junto em backups exportados. O servidor só vê o hash SHA-256 do código.
+     Quem entra na conta usa um cookie HttpOnly; `sync` só guarda o nome e os carimbos da última troca.
+     Aparelhos antigos podem ter um código em `sync.code`, aceito até a pessoa entrar na conta.
      ======================================================================= */
   const SYNC_KEY = 'careerOS.sync';
-  const SYNC_ALPHA = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
-  const SYNC_RE = /^[A-HJKMNP-Z2-9]{4}(-[A-HJKMNP-Z2-9]{4}){3}$/;
   const canCloud = /^https?:$/.test(location.protocol);
   let sync = (() => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch (e) { return {}; } })();
   const saveSync = () => { try { localStorage.setItem(SYNC_KEY, JSON.stringify(sync)); } catch (e) { /* ok */ } };
-  function newSyncCode() {
-    const b = new Uint8Array(16);
-    crypto.getRandomValues(b);
-    const c = Array.from(b, x => SYNC_ALPHA[x % SYNC_ALPHA.length]).join('');
-    return c.match(/.{4}/g).join('-');
-  }
-  const normCode = c => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16).replace(/(.{4})(?=.)/g, '$1-');
   const fmtWhen = ts => ts ? new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
 
   function validState(d) {
@@ -841,107 +842,267 @@
   }
   let pendingImport = null;
 
-  async function cloud(method, body) {
+  const cloudOn = () => canCloud && !!(sync.account || sync.code);
+  const cloudHeaders = () => (sync.code && !sync.account ? { 'x-sync-code': sync.code } : {});
+  async function cloud(method, body, qs = '') {
     const payload = body ? JSON.stringify(body) : undefined;
-    const r = await fetch('/api/sync', {
+    const r = await fetch('/api/sync' + qs, {
       method,
-      headers: Object.assign({ 'x-sync-code': sync.code }, body ? { 'content-type': 'application/json' } : {}),
+      headers: Object.assign(cloudHeaders(), body ? { 'content-type': 'application/json' } : {}),
       body: payload,
       cache: 'no-store',
       /* keepalive deixa o envio terminar mesmo se o app for fechado (limite de 64 KB do navegador) */
-      keepalive: !!payload && payload.length < 60000
+      keepalive: !!payload && new Blob([payload]).size < 60000
     });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) { const e = new Error(j.error || `HTTP ${r.status}`); e.status = r.status; throw e; }
+    if (r.status === 401) sessionLost();
+    if (!r.ok) { const e = new Error(j.error || `HTTP ${r.status}`); e.status = r.status; e.body = j; throw e; }
     return j;
   }
-  const syncMsg = e => e.status === 503 ? 'Sincronização na nuvem ainda não configurada no servidor.' : e.status === 404 ? 'Nenhum dado salvo com este código ainda.' : navigator.onLine === false ? 'Sem conexão.' : 'Falha ao falar com o servidor.';
+  const syncMsg = e => e.status === 503 ? 'A nuvem ainda não foi configurada no servidor.' : e.status === 404 ? 'Nenhum dado salvo ainda.' : e.status === 401 ? 'Entre na conta de novo.' : e.status === 413 ? 'Os dados passaram do limite de tamanho.' : navigator.onLine === false ? 'Sem conexão.' : 'Falha ao falar com o servidor.';
   function setSyncStatus(text, cls = '') {
     const el = $('#syncStatus');
     if (el) { el.textContent = text; el.className = 'sync-status ' + cls; }
   }
+
+  /* Junta duas versões do progresso (dois aparelhos usados sem se falarem). Nada marcado é perdido:
+     listas são unidas, contadores ficam com o maior valor e, no resto, vale o mais recente. */
+  const MAX_IN = new Set(['pomodoros', 'focusLog', 'log', 'days']);
+  function mergeState(older, newer) {
+    const isObj = x => x && typeof x === 'object' && !Array.isArray(x);
+    const union = (a, b) => { const seen = new Set(); return [...a, ...b].filter(x => { const k = JSON.stringify(x); if (seen.has(k)) return false; seen.add(k); return true; }); };
+    const deep = (a, b, max) => {
+      const out = Object.assign({}, a);
+      Object.keys(b).forEach(k => {
+        const x = a[k], y = b[k];
+        if (k === 'c' && isObj(x) && isObj(y)) {            // flashcards: fica a carta com mais revisões
+          out.c = Object.assign({}, x);
+          Object.keys(y).forEach(id => { if (!x[id] || (y[id][4] || 0) >= (x[id][4] || 0)) out.c[id] = y[id]; });
+        } else if (isObj(x) && isObj(y)) out[k] = deep(x, y, max || MAX_IN.has(k));
+        else if (max && typeof x === 'number' && typeof y === 'number') out[k] = Math.max(x, y);
+        else out[k] = y;
+      });
+      return out;
+    };
+    const m = deep(older, newer, false);
+    const days = {};
+    [older, newer].forEach(s => { const c = {}; (s.activity || []).forEach(d => { c[d] = (c[d] || 0) + 1; }); Object.keys(c).forEach(d => { days[d] = Math.max(days[d] || 0, c[d]); }); });
+    m.activity = Object.keys(days).sort().flatMap(d => Array(days[d]).fill(d));
+    ['sentences', 'journal', 'assessments'].forEach(k => { if (older[k] || newer[k]) m[k] = union(older[k] || [], newer[k] || []); });
+    if (older.flash && newer.flash) m.flash.total = Math.max(older.flash.total || 0, newer.flash.total || 0);
+    if (older.study && newer.study) ['best', 'xp'].forEach(k => { m.study[k] = Math.max(older.study[k] || 0, newer.study[k] || 0); });
+    return m;
+  }
+
+  /* `sync.base` = carimbo da última versão da nuvem que este aparelho viu;
+     `sync.at` = state.updatedAt naquele momento. Se o estado mudou depois, há o que enviar. */
+  const localChanged = () => (state.updatedAt || 0) !== (sync.at || 0);
+  const seen = savedAt => { sync.base = savedAt; sync.at = state.updatedAt || 0; saveSync(); };
+
   /* Envio agrupado: espera 45 s sem mudanças (estudando flashcards, uma carta por vez não vira
      uma gravação por carta) e envia na hora ao sair/minimizar o app. Mantém o uso do plano
      gratuito do Vercel Blob baixo. */
-  let pushTimer = null, pushing = false, pushPending = false;
+  let pushTimer = null, talking = null;
   function scheduleCloudPush() {
-    if (!canCloud || !sync.code || !sync.auto) return;
-    pushPending = true;
+    if (!cloudOn() || !sync.auto) return;
     clearTimeout(pushTimer);
-    pushTimer = setTimeout(() => flushCloudPush(), 45000);
+    pushTimer = setTimeout(flushCloudPush, 45000);
   }
   function flushCloudPush() {
     clearTimeout(pushTimer);
-    if (!pushPending || !canCloud || !sync.code || !sync.auto) return;
-    pushPending = false;
-    cloudPush(true);
+    if (cloudOn() && sync.auto && localChanged()) cloudPush(true);
   }
-  document.addEventListener('visibilitychange', () => { if (document.hidden) flushCloudPush(); });
+  let pulledAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) flushCloudPush();
+    else if (cloudOn() && sync.auto && Date.now() - pulledAt > 60000) cloudPull({ auto: true });
+  });
   addEventListener('pagehide', flushCloudPush);
-  async function cloudPush(silent) {
-    if (!sync.code || pushing) return;
-    pushing = true;
-    setSyncStatus('Enviando…');
-    try {
-      const j = await cloud('PUT', { data: state, updatedAt: state.updatedAt || Date.now() });
-      sync.lastPush = j.savedAt || Date.now(); saveSync();
-      setSyncStatus(`Enviado · ${fmtWhen(sync.lastPush)}`, 'ok');
-      if (!silent) toast('Progresso enviado', 'Disponível nos outros dispositivos.', { icon: 'cloud', color: '#5ef0ff' });
-    } catch (e) {
-      pushPending = true;   // tenta de novo no próximo envio
-      setSyncStatus(syncMsg(e), 'err');
-      if (!silent) toast('Não foi possível enviar', syncMsg(e), { icon: 'x', color: '#ff7a8f' });
-    } finally { pushing = false; }
-  }
-  async function cloudPull(o = {}) {
-    if (!sync.code) return;
-    setSyncStatus('Buscando…');
-    try {
-      const j = await cloud('GET');
-      sync.lastPull = Date.now(); saveSync();
-      const remoteAt = j.updatedAt || 0, localAt = state.updatedAt || 0;
-      if (!validState(j.data)) throw new Error('formato');
-      if (o.auto && remoteAt <= localAt) { setSyncStatus(`Em dia · ${fmtWhen(sync.lastPull)}`, 'ok'); if (remoteAt < localAt) scheduleCloudPush(); return; }
-      applyState(j.data, `Versão da nuvem de ${fmtWhen(remoteAt)}.`);
-      setSyncStatus(`Recebido · ${fmtWhen(sync.lastPull)}`, 'ok');
-    } catch (e) {
-      setSyncStatus(syncMsg(e), 'err');
-      if (!o.auto) toast('Não foi possível buscar', syncMsg(e), { icon: 'x', color: '#ff7a8f' });
+
+  /* Um envio ou busca por vez. */
+  const inTurn = fn => { const run = (talking || Promise.resolve()).then(fn, fn); talking = run.catch(() => {}); return run; };
+  function takeRemote(j) {
+    if (!validState(j.data)) throw new Error('formato');
+    const remote = migrate(Object.assign(blank(), j.data));
+    if (localChanged()) {
+      /* Primeira troca com a conta (sem `base`): a nuvem manda; o que só existe aqui é somado. */
+      state = !sync.base || (j.updatedAt || 0) > (state.updatedAt || 0) ? mergeState(state, remote) : mergeState(remote, state);
+      sync.base = j.savedAt; saveSync();
+      persist();
+    } else {
+      state = remote; state.updatedAt = j.updatedAt;
+      persist({ keepStamp: true });
+      seen(j.savedAt);
     }
+    prev = null;
+    buildAll();
+    refresh();
+    if (current === 'learn') renderLesson();
+    if (current === 'flash' && window.CareerFlash) window.CareerFlash.reload();
+  }
+  function cloudPush(silent) {
+    return inTurn(async () => {
+      if (!cloudOn()) return;
+      setSyncStatus('Enviando…');
+      try {
+        for (let i = 0; ; i++) {
+          const at = state.updatedAt || (state.updatedAt = Date.now());
+          try {
+            const j = await cloud('PUT', { data: state, updatedAt: at, base: sync.base || 0 });
+            sync.base = j.savedAt; sync.at = at; sync.lastPush = j.savedAt; saveSync();
+            break;
+          } catch (e) { if (e.status !== 409 || i > 3 || !e.body.data) throw e; takeRemote(e.body); }
+        }
+        setSyncStatus(`Sincronizado · ${fmtWhen(sync.lastPush)}`, 'ok');
+        if (!silent) toast('Progresso enviado', 'Disponível nos outros aparelhos.', { icon: 'cloud', color: '#5ef0ff' });
+      } catch (e) {
+        setSyncStatus(syncMsg(e), 'err');
+        if (!silent) toast('Não foi possível enviar', syncMsg(e), { icon: 'x', color: '#ff7a8f' });
+      }
+    });
+  }
+  function cloudPull(o = {}) {
+    return inTurn(async () => {
+      if (!cloudOn()) return;
+      setSyncStatus('Buscando…');
+      let ok = false;
+      try {
+        const j = await cloud('GET');
+        pulledAt = Date.now();
+        if (j.savedAt !== sync.base) takeRemote(j);
+        ok = true;
+        setSyncStatus(`Em dia · ${fmtWhen(pulledAt)}`, 'ok');
+      } catch (e) {
+        if (e.status === 404) { ok = true; pulledAt = Date.now(); if (!state.updatedAt) persist(); }
+        else { setSyncStatus(syncMsg(e), 'err'); if (!o.auto) toast('Não foi possível buscar', syncMsg(e), { icon: 'x', color: '#ff7a8f' }); }
+      }
+      /* Os dias só são fechados com a versão mais nova na mão: senão um aparelho parado
+         gastaria um congelamento por um dia já estudado em outro. */
+      if (ok) { Quest.settle(); refresh(); if (localChanged()) scheduleCloudPush(); }
+    });
+  }
+
+  /* ---------- conta ---------- */
+  let accountInfo = null;        // resposta de GET /api/account
+  async function accountApi(body) {
+    const r = await fetch('/api/account', body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(j.error || 'HTTP ' + r.status), { status: r.status });
+    return j;
+  }
+  const ACCOUNT_ERR = {
+    'wrong-credentials': 'Usuário ou senha incorretos.', 'too-many-attempts': 'Muitas tentativas. Espere 10 minutos.',
+    'weak-password': 'A senha precisa de pelo menos 8 caracteres.', 'invalid-user': 'Use de 3 a 40 letras, números, ponto, traço ou @.',
+    'account-exists': 'Este site já tem uma conta. Entre com ela.', 'sync-not-configured': 'A nuvem ainda não foi configurada no servidor.'
+  };
+  const accountMsg = e => ACCOUNT_ERR[e.message] || (navigator.onLine === false ? 'Você está sem conexão.' : 'Não foi possível falar com o servidor. Tente de novo.');
+  function sessionLost() {
+    if (!sync.account) return;
+    sync.account = false; saveSync();
+    toast('Sua sessão terminou', 'Entre de novo para continuar sincronizando.', { icon: 'cloud', color: '#ffc46b', duration: 6000 });
+  }
+  function openLogin(o = {}) {
+    const create = accountInfo && !accountInfo.exists;
+    openModal(`
+      <div class="modal-ic info">${svg('shield')}</div>
+      <h2 class="modal-title" id="modalTitle">${create ? 'Crie sua conta' : 'Entre na sua conta'}</h2>
+      <p class="modal-lede">${create ? 'Suas notas, desenhos, flashcards e histórico ficam guardados e aparecem em qualquer aparelho. Só existe uma conta neste site: depois da sua, o cadastro fecha.' : 'O que está neste aparelho é juntado com o que está na conta.'}</p>
+      <form id="accForm" class="nt-form">
+        <label>Usuário<input class="sync-input" id="accUser" autocomplete="username" autocapitalize="none" spellcheck="false" required value="${esc(sync.user || '')}" ${sync.user ? '' : 'data-autofocus'}></label>
+        <label>Senha<input class="sync-input" id="accPass" type="password" autocomplete="${create ? 'new-password' : 'current-password'}" minlength="${create ? 8 : 1}" required ${sync.user ? 'data-autofocus' : ''}></label>
+        ${create ? '<label>Repita a senha<input class="sync-input" id="accPass2" type="password" autocomplete="new-password" required></label><p class="nt-hint">Não há recuperação por e-mail. Guarde a senha no gerenciador do navegador.</p>' : ''}
+        <p class="sync-status" id="accMsg" role="alert"></p>
+        <div class="modal-actions"><button type="button" class="btn btn-ghost" data-action="${o.first ? 'acc-later' : 'close-modal'}">Agora não</button><button class="btn btn-primary">${create ? 'Criar conta' : 'Entrar'}</button></div>
+      </form>`);
+    $('#accForm').onsubmit = async e => {
+      e.preventDefault();
+      const msg = t => { $('#accMsg').textContent = t; $('#accMsg').className = 'sync-status err'; };
+      const user = $('#accUser').value.trim(), password = $('#accPass').value, btn = $('#accForm .btn-primary');
+      if (create && password !== $('#accPass2').value) return msg('As senhas não são iguais.');
+      btn.disabled = true;
+      try {
+        const j = await accountApi({ action: create ? 'register' : 'login', user, password, code: create ? sync.code : undefined });
+        accountInfo = { exists: true, authed: true, user: j.user };
+        sync = { account: true, user: j.user, auto: true }; saveSync();
+        closeModal();
+        toast(create ? 'Conta criada' : 'Você entrou', 'Sincronizando seus dados…', { icon: 'cloud', color: '#6dffb0' });
+        await cloudPull({ auto: true });
+        await cloudPush(true);
+        window.CareerNotes.sync();
+        if (current === 'world') Quest.open();
+      } catch (err) {
+        if (err.message === 'account-exists') { accountInfo = { exists: true }; closeModal(); setTimeout(openLogin, 400); return; }
+        if ($('#accMsg')) msg(accountMsg(err)); if (btn) btn.disabled = false;
+      }
+    };
+  }
+  /* Ao abrir: confirma a sessão e, se for o caso, oferece criar a conta ou entrar. */
+  async function checkAccount() {
+    try { accountInfo = await accountApi(); } catch (e) { return; }
+    if (accountInfo.authed) { if (!sync.account) { sync = { account: true, user: accountInfo.user, auto: true }; saveSync(); await cloudPull({ auto: true }); window.CareerNotes.sync(); } return; }
+    if (sync.account) sessionLost();
+    let later = false;
+    try { later = Date.now() - (+localStorage.getItem('careerOS.accLater') || 0) < 7 * 86400000; } catch (e) { /* ok */ }
+    if (!later && $('#modal').hidden && $('#palette').hidden) openLogin({ first: true });
   }
 
   function openData() {
     pendingImport = null;
-    const has = !!sync.code;
+    const acc = sync.account;
     openModal(`
-      <div class="modal-ic info">${svg('database')}</div>
-      <h2 class="modal-title" id="modalTitle">Seus dados</h2>
-      <p class="modal-lede">Tudo fica neste navegador. Faça backup ou sincronize para usar no celular e no PC.</p>
+      <div class="modal-ic info">${svg(acc ? 'shield' : 'database')}</div>
+      <h2 class="modal-title" id="modalTitle">Conta e dados</h2>
       <div class="data-sec">
-        <h3>Backup em arquivo</h3>
-        <p>Exporta um .json com todo o progresso, notas e diário. Importar substitui o progresso atual.</p>
-        <div class="data-row">
-          <button class="btn btn-ghost" data-action="export-data">${svg('arrowUR')}Exportar backup</button>
-          <label class="btn btn-ghost">${svg('database')}Importar backup<input type="file" accept="application/json,.json" id="importFile" hidden></label>
-        </div>
+        <h3>${acc ? `Conectado como ${esc(sync.user)}` : 'Conta'}</h3>
+        ${!canCloud ? '<p>Disponível quando o app é aberto pelo site (não via arquivo local).</p>' : acc ? `
+        <p>Progresso, notas, desenhos e baralhos vão para a sua conta sozinhos.</p>
+        <div class="data-row"><button class="btn btn-primary" data-action="sync-now">${svg('cloud')}Sincronizar agora</button><button class="btn btn-ghost" data-action="acc-password">Trocar senha</button><button class="btn btn-ghost" data-action="acc-logout">Sair</button></div>
+        <span class="sync-status" id="syncStatus">${sync.lastPush ? `Último envio · ${esc(fmtWhen(sync.lastPush))}` : ''}</span>` : `
+        <p>Com uma conta, tudo fica guardado e aparece nos seus outros aparelhos.</p>
+        <div class="data-row"><button class="btn btn-primary" data-action="acc-login">${svg('shield')}${accountInfo && !accountInfo.exists ? 'Criar conta' : 'Entrar'}</button></div>
+        ${sync.code ? `<span class="sync-status">Este aparelho ainda sincroniza pelo código antigo. Ao ${accountInfo && accountInfo.exists ? 'entrar' : 'criar a conta'}, os dados vão junto.</span>` : ''}`}
       </div>
+      ${acc ? `<div class="data-sec"><h3>Voltar no tempo</h3><p>Um retrato do progresso é guardado por dia, por 30 dias. Cada nota tem o próprio histórico, no menu dela.</p><div class="data-row"><button class="btn btn-ghost" data-action="hist-open">${svg('rotate')}Ver dias guardados</button></div></div>` : ''}
       <div class="data-sec">
-        <h3>Sincronizar entre dispositivos</h3>
-        ${!canCloud ? '<p>Disponível quando o app é aberto pelo site (não via arquivo local).</p>' : has ? `
-        <p>Use este código nos outros dispositivos. Quem tiver o código acessa seu progresso — não compartilhe.</p>
-        <div class="data-row"><code class="sync-code" id="syncCodeShow">${esc(sync.code)}</code><button class="btn btn-ghost" data-action="copy-sync">Copiar</button></div>
+        <h3>Backup do progresso</h3>
+        <p>Um .json com checklists, XP, sequência e diário. Para as notas, use Importar e exportar na página Notas.</p>
         <div class="data-row">
-          <button class="btn btn-primary" data-action="sync-push">${svg('cloud')}Enviar agora</button>
-          <button class="btn btn-ghost" data-action="sync-pull">${svg('rotate')}Baixar da nuvem</button>
+          <button class="btn btn-ghost" data-action="export-data">${svg('arrowUR')}Exportar</button>
+          <label class="btn btn-ghost">${svg('database')}Importar<input type="file" accept="application/json,.json" id="importFile" hidden></label>
         </div>
-        <label class="data-row check-inline"><input type="checkbox" id="syncAuto" ${sync.auto ? 'checked' : ''}> Enviar automaticamente e buscar ao abrir</label>
-        <div class="data-row"><span class="sync-status" id="syncStatus">${sync.lastPush ? `Último envio · ${esc(fmtWhen(sync.lastPush))}` : 'Ainda não enviado'}</span><button class="btn btn-ghost btn-sm" data-action="sync-forget">Desconectar</button></div>` : `
-        <p>Crie um código neste dispositivo e digite-o nos outros. O servidor guarda só um hash do código.</p>
-        <div class="data-row"><button class="btn btn-primary" data-action="sync-create">${svg('cloud')}Criar código</button></div>
-        <div class="data-row"><input class="sync-input" id="syncCodeIn" placeholder="XXXX-XXXX-XXXX-XXXX" maxlength="19" autocomplete="off" spellcheck="false" aria-label="Código de sincronização"><button class="btn btn-ghost" data-action="sync-join">Conectar</button></div>
-        <span class="sync-status" id="syncStatus"></span>`}
       </div>
       <div class="modal-actions"><button class="btn btn-ghost" data-action="close-modal">Fechar</button></div>`);
+  }
+  async function openHistory() {
+    openModal('<h2 class="modal-title" id="modalTitle">Voltar no tempo</h2><div id="histBody"><p class="modal-lede">Buscando…</p></div>');
+    const el = $('#histBody');
+    try {
+      const { days } = await cloud('GET', null, '?history=1');
+      const label = d => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+      el.innerHTML = days.length ? `<p class="modal-lede">Escolha um dia para ver o progresso como estava no começo dele.</p><div class="nt-pick">${days.map(d => `<button data-action="hist-pick" data-day="${d}">${svg('rotate')}${label(d)}</button>`).join('')}</div>` : '<p class="modal-lede">O primeiro retrato aparece amanhã, depois do primeiro estudo do dia.</p>';
+    } catch (e) { el.innerHTML = `<p class="modal-lede">${esc(syncMsg(e))}</p>`; }
+  }
+  async function pickHistory(day) {
+    const el = $('#histBody');
+    try {
+      const j = await cloud('GET', null, '?history=' + day);
+      if (!validState(j.data)) throw new Error('formato');
+      pendingImport = j.data;
+      el.innerHTML = `<p class="modal-lede">Naquele dia: ${count(j.data.checks)} tópicos concluídos e ${(j.data.flash && j.data.flash.total) || 0} flashcards revisados. Agora: ${count(state.checks)} e ${(state.flash && state.flash.total) || 0}. O progresso atual será substituído em todos os aparelhos; as notas não mudam.</p><div class="modal-actions"><button class="btn btn-ghost" data-action="hist-open">Voltar</button><button class="btn btn-primary" data-action="confirm-import">Usar este dia</button></div>`;
+    } catch (e) { el.innerHTML = `<p class="modal-lede">${esc(syncMsg(e))}</p>`; }
+  }
+  function openPassword() {
+    openModal(`<h2 class="modal-title" id="modalTitle">Trocar senha</h2><p class="modal-lede">Os outros aparelhos vão precisar entrar de novo.</p>
+      <form id="pwForm" class="nt-form"><input type="text" autocomplete="username" value="${esc(sync.user)}" hidden>
+        <label>Senha atual<input class="sync-input" id="pwOld" type="password" autocomplete="current-password" required data-autofocus></label>
+        <label>Nova senha<input class="sync-input" id="pwNew" type="password" autocomplete="new-password" minlength="8" required></label>
+        <p class="sync-status err" id="accMsg" role="alert"></p>
+        <div class="modal-actions"><button type="button" class="btn btn-ghost" data-action="open-data">Cancelar</button><button class="btn btn-primary">Trocar</button></div></form>`);
+    $('#pwForm').onsubmit = async e => {
+      e.preventDefault();
+      try { await accountApi({ action: 'password', password: $('#pwOld').value, next: $('#pwNew').value }); closeModal(); toast('Senha trocada', '', { icon: 'shield', color: '#6dffb0' }); }
+      catch (err) { const m = $('#accMsg'); if (m) m.textContent = err.message === 'wrong-credentials' ? 'A senha atual está incorreta.' : accountMsg(err); }
+    };
   }
 
   /* =======================================================================
@@ -951,16 +1112,17 @@
   const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
   function commands() {
-    const nav = [['dashboard', 'Visão geral', 'home'], ['daily', 'Missão do dia', 'target'], ['roadmap', 'Roadmap', 'map'], ['skills', 'Skills', 'hex'], ['english', 'English lab', 'languages'], ['flash', 'Flashcards', 'layers'], ['achievements', 'Conquistas', 'trophy']];
+    const nav = [['dashboard', 'Visão geral', 'home'], ['daily', 'Missão do dia', 'target'], ['roadmap', 'Roadmap', 'map'], ['skills', 'Skills', 'hex'], ['english', 'English lab', 'languages'], ['flash', 'Flashcards', 'layers'], ['notes', 'Notas', 'book'], ['world', 'Sua ilha', 'island'], ['achievements', 'Conquistas', 'trophy']];
     return [
       ...nav.map(([v, l, ic]) => ({ group: 'Navegar', label: l, icon: ic, run: () => showView(v) })),
-      { group: 'Ações', label: 'Backup e sincronização', icon: 'database', hint: 'dados', run: openData },
+      { group: 'Ações', label: 'Conta, backup e histórico', icon: 'shield', hint: 'dados', run: openData },
       { group: 'Ações', label: 'Estudar flashcards (Anki)', icon: 'layers', hint: 'cards', run: () => showView('flash') },
       { group: 'Ações', label: timer.running ? 'Pausar Pomodoro' : 'Iniciar Pomodoro', icon: 'timer', run: () => { showView('daily'); toggleTimer(); } },
       { group: 'Ações', label: 'Registrar prática de inglês', icon: 'check', run: englishCheckin },
       { group: 'Ações', label: 'Abrir desafio do mês atual', icon: 'zap', run: () => openChallenge(activeMonth()) },
       { group: 'Ações', label: 'Fazer check-up técnico', icon: 'target', run: () => { showView('skills'); setTimeout(startQuiz, 250); } },
       { group: 'Ações', label: 'Escrever no diário', icon: 'pen', run: () => { showView('achievements'); setTimeout(() => { const j = $('#journal'); j.scrollIntoView({ behavior: 'smooth', block: 'center' }); j.focus({ preventScroll: true }); }, 200); } },
+      ...window.CareerNotes.commands(),
       ...D.months.flatMap((m, i) => m.tasks.map((t, k) => ({ group: 'Tópicos', label: t, hint: `Fase ${m.phase}`, icon: 'bookOpen', run: () => openLesson(i, k) }))),
       ...D.months.map((m, i) => ({ group: 'Fases', label: `Fase ${m.phase} · ${m.title}`, hint: m.month, icon: 'flag', img: artSrc(i, true), run: () => openPhase(i) }))
     ];
@@ -985,7 +1147,7 @@
   }
   function renderPalette() {
     const q = norm($('#paletteInput').value.trim());
-    palItems = commands().filter(c => q ? norm(`${c.label} ${c.hint || ''} ${c.group}`).includes(q) : c.group !== 'Tópicos').slice(0, 60);
+    palItems = commands().filter(c => q ? norm(`${c.label} ${c.hint || ''} ${c.group}`).includes(q) || (q.length > 2 && c.text && norm(c.text).includes(q)) : c.group !== 'Tópicos' && c.recent !== false).slice(0, 60);
     palIdx = 0;
     const list = $('#paletteList');
     if (!palItems.length) { list.innerHTML = '<li class="palette-empty">Nada encontrado.</li>'; return; }
@@ -1024,6 +1186,8 @@
 
   function renderTimer() {
     setText('#timer', fmtTime(timer.remaining));
+    const chip = $('#pomoChip');
+    if (chip) { chip.hidden = !timer.running && timer.remaining === timer.total; chip.classList.toggle('paused', !timer.running); chip.innerHTML = `${svg(timer.running ? 'pause' : 'play')}<b>${fmtTime(timer.remaining)}</b>`; chip.title = timer.running ? 'Pausar Pomodoro' : 'Continuar Pomodoro'; }
     setRing($('#timerRing'), 1 - timer.remaining / timer.total);
     $('#focusCard').classList.toggle('running', timer.running);
     const btn = $('#timerStart');
@@ -1045,7 +1209,24 @@
       timer.running = true;
       timer.iv = setInterval(tickTimer, 250);
     }
+    saveTimer();
     renderTimer();
+  }
+  /* O timer sobrevive a recarregar a página. */
+  function saveTimer() { try { timer.running ? localStorage.setItem('careerOS.timer', JSON.stringify({ mode: timer.mode, endAt: timer.endAt })) : localStorage.removeItem('careerOS.timer'); } catch (e) { /* ok */ } }
+  function resumeTimer() {
+    let t = null;
+    try { t = JSON.parse(localStorage.getItem('careerOS.timer')); } catch (e) { /* ok */ }
+    if (!t || !MODES[t.mode] || t.endAt <= Date.now()) { saveTimer(); return; }
+    setMode(t.mode);
+    timer.remaining = Math.min(timer.total, Math.ceil((t.endAt - Date.now()) / 1000));
+    toggleTimer();
+  }
+  function startFocus() {
+    if (timer.running) { showView('daily'); return; }
+    if (timer.mode !== 'focus') setMode('focus');
+    toggleTimer();
+    toast('Pomodoro iniciado', '25 minutos. O tempo aparece no topo.', { icon: 'timer' });
   }
   function tickTimer() {
     const left = Math.max(0, Math.ceil((timer.endAt - Date.now()) / 1000));
@@ -1064,9 +1245,10 @@
       state.focusLog = state.focusLog || {};
       state.focusLog[D.months[lp].id] = (state.focusLog[D.months[lp].id] || 0) + MODES.focus.min;
       logActivity();
+      Quest.award('focus', MODES.focus.min);
       persist();
       refresh();
-      toast('Pomodoro concluído!', 'Faça uma pausa curta — você merece.', { icon: 'coffee', color: '#ffc46b', duration: 4500 });
+      toast('Pomodoro concluído!', 'Uma árvore nova na ilha. Faça uma pausa curta.', { icon: 'coffee', color: '#ffc46b', duration: 4500 });
       FX.celebrate(1);
       setMode('short');
     } else {
@@ -1079,6 +1261,7 @@
     timer.mode = mode;
     timer.total = timer.remaining = MODES[mode].min * 60;
     timer.running = false;
+    saveTimer();
     $$('.mode-tabs button').forEach((b, i) => {
       const on = b.dataset.mode === mode;
       b.classList.toggle('active', on);
@@ -1173,6 +1356,7 @@
       state.assessments = state.assessments || [];
       state.assessments.push({ date: iso(), results });
       logActivity();
+      Quest.award('checkup', 20);
       persist();
       refresh();
     }
@@ -1309,6 +1493,7 @@
     if (next >= REVIEW_GAPS.length) delete state.reviews[key];
     else state.reviews[key] = { stage: next, due: addDays(REVIEW_GAPS[next]) };
     logActivity();
+    Quest.award('review', 5);
     persist();
     refresh();
   }
@@ -1353,6 +1538,7 @@
               <div class="eyebrow"><span class="eyebrow-dot"></span>Tópico ${t + 1} de ${month.tasks.length} · ${esc(month.skill)}</div>
               <h1>${esc(month.tasks[t])}</h1>
               <div class="lh-meta"><span>${svg('timer')}~${mins} min</span>${L && L.viz ? `<span>${svg('sparkle')}visual interativo</span>` : ''}<span class="${done ? 'ok' : ''}">${svg(done ? 'check' : 'target')}${done ? 'Estudado' : 'A estudar'}</span>${minutes ? `<span>${svg('flame')}${fmtMin(minutes)} na fase</span>` : ''}</div>
+              <button class="btn btn-ghost btn-sm lh-note" data-action="nt-lesson" data-p="${month.id}" data-t="${t}">${svg('pen')}Minhas anotações</button>
             </div>
           </header>
           ${!L ? `<div class="card learn-empty reveal">${svg('pen')}<b>Material deste tópico ainda não foi escrito.</b><span>Use os links da fase e marque quando estudar.</span></div>` : `
@@ -1444,6 +1630,7 @@
      Ações
      ======================================================================= */
   function englishCheckin() {
+    if (!state.english[iso() + '-checkin']) Quest.award('english', 15);
     state.english[iso() + '-checkin'] = true;
     logActivity();
     persist();
@@ -1507,17 +1694,22 @@
     'reset': confirmReset,
     'open-data': openData,
     'export-data': exportData,
-    'confirm-import': () => { if (pendingImport) { const d = pendingImport; pendingImport = null; closeModal(); applyState(d, 'Backup importado.'); persist(); } },
-    'sync-create': () => { sync = { code: newSyncCode(), auto: true }; saveSync(); openData(); cloudPush(false); },
-    'sync-join': () => {
-      const c = normCode($('#syncCodeIn').value);
-      if (!SYNC_RE.test(c)) { setSyncStatus('Código inválido: 16 letras/números.', 'err'); return; }
-      sync = { code: c, auto: true }; saveSync(); openData(); cloudPull({});
+    'confirm-import': () => { if (pendingImport) { const d = pendingImport; pendingImport = null; closeModal(); applyState(d, 'O progresso foi substituído.'); persist(); refresh(); } },
+    'sync-now': async () => { await cloudPull({}); await cloudPush(false); window.CareerNotes.sync(); },
+    'acc-login': () => openLogin(),
+    'acc-later': () => { try { localStorage.setItem('careerOS.accLater', Date.now()); } catch (e) { /* ok */ } closeModal(); },
+    'acc-password': openPassword,
+    'acc-logout': async () => {
+      await cloudPush(true); await window.CareerNotes.sync();
+      try { await accountApi({ action: 'logout' }); } catch (e) { toast('Não foi possível sair', accountMsg(e), { icon: 'x', color: '#ff7a8f' }); return; }
+      sync = { user: sync.user }; saveSync(); accountInfo = { exists: true, authed: false }; closeModal(); window.CareerNotes.sync();
+      toast('Você saiu', 'Os dados continuam neste navegador.', { icon: 'cloud', color: '#ffc46b' });
     },
-    'sync-push': () => cloudPush(false),
-    'sync-pull': () => cloudPull({}),
-    'sync-forget': () => { sync = {}; saveSync(); openData(); toast('Sincronização desligada', 'Os dados continuam neste navegador.', { icon: 'cloud', color: '#ffc46b' }); },
-    'copy-sync': el => { (navigator.clipboard ? navigator.clipboard.writeText(sync.code) : Promise.reject()).then(() => { el.textContent = 'Copiado!'; setTimeout(() => { el.textContent = 'Copiar'; }, 1400); }).catch(() => {}); },
+    'hist-open': openHistory,
+    'hist-pick': el => pickHistory(el.dataset.day),
+    'more': () => openModal(`<h2 class="modal-title" id="modalTitle">Mais</h2><div class="more-grid">${[['roadmap', 'map', 'Roadmap'], ['skills', 'hex', 'Skills'], ['english', 'languages', 'English lab'], ['achievements', 'trophy', 'Conquistas']].map(([v, i, l]) => `<button data-go="${v}">${svg(i)}${l}</button>`).join('')}<button data-action="open-data">${svg('shield')}Conta e dados</button><button data-action="palette-from-more">${svg('search')}Buscar</button></div>`),
+    'palette-from-more': () => { closeModal(); setTimeout(openPalette, 60); },
+    'pomo-toggle': () => toggleTimer(),
     'confirm-reset': doReset,
     'save-notes': () => saveNotes(false),
     'english-checkin': englishCheckin,
@@ -1597,6 +1789,7 @@
       FX.burstFrom(cb);
       if (xp) FX.floatText(cb, `+${xp} XP`);
     }
+    if (xp) Quest.award(kind, on ? xp : -xp);
     persist();
     refresh();
   }
@@ -1611,9 +1804,12 @@
       const nav = t.closest('[data-nav]');
       if (nav) { showView(nav.dataset.nav); return; }
       const go = t.closest('[data-go]');
-      if (go) { e.preventDefault(); showView(go.dataset.go); return; }
+      if (go) { e.preventDefault(); closeModal(); showView(go.dataset.go); return; }
       const act = t.closest('[data-action]');
-      if (act && !ACTIONS[act.dataset.action] && window.CareerFlash && window.CareerFlash.actions[act.dataset.action]) { window.CareerFlash.actions[act.dataset.action](act, e); return; }
+      if (act && !ACTIONS[act.dataset.action]) {
+        const mod = [window.CareerFlash, window.CareerNotes, Quest].find(x => x && x.actions[act.dataset.action]);
+        if (mod) { mod.actions[act.dataset.action](act, e); return; }
+      }
       if (act && ACTIONS[act.dataset.action]) {
         if (act.dataset.action === 'toggle-phase' && t.closest('label, input, .phase-body')) return;
         ACTIONS[act.dataset.action](act, e);
@@ -1628,12 +1824,12 @@
     document.addEventListener('change', e => {
       const el = e.target;
       if (el.id === 'importFile') { importData(el.files[0]); el.value = ''; return; }
-      if (el.id === 'syncAuto') { sync.auto = el.checked; saveSync(); if (el.checked) scheduleCloudPush(); return; }
       if (el instanceof HTMLInputElement && el.type === 'checkbox' && el.dataset.kind) onCheck(el);
     });
 
     document.addEventListener('keydown', e => {
-      const typing = e.target instanceof Element && e.target.matches('input, textarea');
+      const typing = e.target instanceof Element && (e.target.matches('input, textarea, select') || e.target.isContentEditable || !!e.target.closest('.excalidraw'));
+      if (document.querySelector('.nt-full') || (e.target instanceof Element && e.target.closest('.excalidraw'))) return;
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); $('#palette').hidden ? openPalette() : closePalette(); return; }
       if (e.key === 'Escape') { if (!$('#palette').hidden) closePalette(); else { quiz = null; closeModal(); } return; }
       if (quiz && !$('#modal').hidden && !typing) {
@@ -1648,6 +1844,7 @@
         else if (e.key === 'Enter') { e.preventDefault(); runPalette(palIdx); }
         return;
       }
+      if (e.altKey && e.code === 'KeyN' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); window.CareerNotes.actions['nt-new']({ dataset: {} }); return; }
       if (!typing && e.key === '/' ) { e.preventDefault(); openPalette(); return; }
       const flip = e.target instanceof Element && e.target.matches('[data-flip]') ? e.target : null;
       if (flip && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleFlip(flip); }
@@ -1676,7 +1873,7 @@
     window.addEventListener('career:open-phase', e => openPhase(e.detail));
     let rz = 0;
     window.addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(moveIndicator); });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (timer.running) tickTimer(); if (builtDay !== iso()) refresh(); } });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { if (timer.running) tickTimer(); if (builtDay !== iso()) { if (!cloudOn()) Quest.settle(); refresh(); } } });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(moveIndicator);
   }
 
@@ -1725,27 +1922,36 @@
     setText('#headerDate', new Date().toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }).replace(/\./g, '').toUpperCase());
     buildAll();
     bindEvents();
+    if (!cloudOn() || !sync.auto) Quest.settle();
     refresh();
     setMode('focus');
+    resumeTimer();
     showView(parseHash(), { initial: true });
     boot();
     if ('serviceWorker' in navigator && canCloud && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname) || 'serviceWorker' in navigator && /[?&]sw=1/.test(location.search)) {
       window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
     }
-    if (canCloud && sync.code && sync.auto) setTimeout(() => cloudPull({ auto: true }), 1800);
+    if (cloudOn() && sync.auto) setTimeout(() => { cloudPull({ auto: true }); window.CareerNotes.sync(); }, 900);
+    if (canCloud) setTimeout(checkAccount, 2600);
     if (migratedLegacy) {
       persist();
       setTimeout(() => toast('Roadmap atualizado', 'As fases mudaram; seu checklist antigo foi guardado à parte.', { icon: 'map', color: '#9d7bff', duration: 6000 }), 1600);
     }
   }
 
-  /* Ponte para módulos carregados à parte (flash.js). */
+  /* Ponte para os outros módulos (flash.js, notes.js, quest.js). */
   window.CareerApp = {
     state: () => state, persist, toast, svg, iso, refresh, openModal, closeModal,
     hydrate: hydrateIcons, go: v => showView(v), current: () => current,
+    model: () => lastModel || compute(),
     logActivity: () => { logActivity(); persist(); },
+    logDay: () => { if (!state.activity.includes(iso())) { logActivity(); persist(); } },
+    award: (kind, pts) => { Quest.award(kind, pts); persist(); },
+    startFocus,
     flushSync: () => flushCloudPush(),
-    syncCode: () => (canCloud && sync.code ? sync.code : null)
+    cloudOn, cloudHeaders, sessionLost,
+    cloudKey: () => (sync.account ? 'conta:' + sync.user : 'codigo:' + String(sync.code || '').slice(0, 4)),
+    account: () => !!sync.account
   };
 
   init();

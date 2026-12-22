@@ -35,6 +35,7 @@
 <link rel="stylesheet" href="assets/css/styles.css">
 <link rel="stylesheet" href="assets/css/learn.css">
 <link rel="stylesheet" href="assets/css/flash.css">
+<link rel="stylesheet" href="assets/css/study.css">
 <script type="importmap">
 {
   "imports": {
@@ -90,11 +91,13 @@
     </button>
 
     <div class="top-actions">
+      <button class="pomo-chip" id="pomoChip" data-action="pomo-toggle" hidden></button>
+      <button class="quest-chip" id="questChip" data-go="world"></button>
       <button class="search-btn" data-action="palette" aria-label="Abrir paleta de comandos">
         <i data-icon="search"></i><span>Buscar</span><kbd id="kbdHint">Ctrl K</kbd>
       </button>
       <div class="date-chip" id="headerDate"></div>
-      <button class="level-avatar avatar-btn" data-action="open-data" title="Seu nível · dados e sincronização" aria-label="Dados, backup e sincronização">
+      <button class="level-avatar avatar-btn" data-action="open-data" title="Conta e dados" aria-label="Conta e dados">
         <svg viewBox="0 0 44 44" aria-hidden="true">
           <circle class="ring-track" cx="22" cy="22" r="20"/>
           <circle class="ring-fill" id="levelRing" cx="22" cy="22" r="20"/>
@@ -112,11 +115,14 @@
         <span class="dock-indicator" id="dockIndicator" aria-hidden="true"></span>
         <button class="nav-item active" data-nav="dashboard"><i data-icon="home"></i><span class="lbl">Visão geral</span><span class="lbl-short">Início</span></button>
         <button class="nav-item" data-nav="daily"><i data-icon="target"></i><span class="lbl">Missão do dia</span><span class="lbl-short">Hoje</span></button>
-        <button class="nav-item" data-nav="roadmap"><i data-icon="map"></i><span class="lbl">Roadmap</span><span class="lbl-short">Mapa</span></button>
-        <button class="nav-item" data-nav="skills"><i data-icon="hex"></i><span class="lbl">Skills</span><span class="lbl-short">Skills</span></button>
-        <button class="nav-item" data-nav="english"><i data-icon="languages"></i><span class="lbl">English lab</span><span class="lbl-short">English</span></button>
+        <button class="nav-item" data-nav="notes"><i data-icon="book"></i><span class="lbl">Notas</span><span class="lbl-short">Notas</span></button>
         <button class="nav-item" data-nav="flash"><i data-icon="layers"></i><span class="lbl">Flashcards</span><span class="lbl-short">Cards</span></button>
-        <button class="nav-item" data-nav="achievements"><i data-icon="trophy"></i><span class="lbl">Conquistas</span><span class="lbl-short">Troféus</span></button>
+        <button class="nav-item" data-nav="world"><i data-icon="island"></i><span class="lbl">Sua ilha</span><span class="lbl-short">Ilha</span></button>
+        <button class="nav-item nav-extra" data-nav="roadmap"><i data-icon="map"></i><span class="lbl">Roadmap</span><span class="lbl-short">Mapa</span></button>
+        <button class="nav-item nav-extra" data-nav="skills"><i data-icon="hex"></i><span class="lbl">Skills</span><span class="lbl-short">Skills</span></button>
+        <button class="nav-item nav-extra" data-nav="english"><i data-icon="languages"></i><span class="lbl">English lab</span><span class="lbl-short">English</span></button>
+        <button class="nav-item nav-extra" data-nav="achievements"><i data-icon="trophy"></i><span class="lbl">Conquistas</span><span class="lbl-short">Troféus</span></button>
+        <button class="nav-item nav-more" id="navMore" data-action="more"><i data-icon="dots"></i><span class="lbl-short">Mais</span></button>
       </nav>
 
       <div class="dock-card">
@@ -152,6 +158,8 @@
             <button class="btn btn-primary magnetic" data-go="daily"><i data-icon="play"></i>Continuar jornada</button>
           </div>
         </div>
+
+        <section class="quest-card card reveal" id="questCard" aria-label="Meta de hoje"></section>
 
         <div class="bento">
           <article class="card hero-card glow-border reveal">
@@ -201,7 +209,7 @@
             <span class="stat-glow"></span>
             <div class="stat-top"><span class="stat-label">Sequência</span><span class="stat-ic stat-ic-flame"><i data-icon="flame"></i></span></div>
             <div class="stat-num"><span data-count id="statStreak">0</span><small>dias</small></div>
-            <div class="stat-note">dias seguidos com atividade</div>
+            <div class="stat-note">dias seguidos com a meta batida</div>
           </article>
           <article class="card spot stat reveal" style="--accent:#6dffb0">
             <span class="stat-glow"></span>
@@ -491,11 +499,30 @@
         <div class="flash" id="flashRoot"></div>
       </section>
 
+      <section class="view" id="view-notes" data-view="notes" aria-label="Notas">
+        <div id="notesRoot"></div>
+      </section>
+
+      <section class="view" id="view-world" data-view="world" aria-label="Sua ilha">
+        <div class="world">
+          <div class="world-stage" id="worldStage">
+            <p class="world-fallback">A ilha em 3D não abriu neste aparelho. Seu progresso continua contando normalmente.</p>
+            <div class="world-hud" id="worldHud"></div>
+            <p class="world-say" id="worldSay" aria-live="polite"></p>
+          </div>
+          <div class="world-cols">
+            <section class="card" id="worldStreak"></section>
+            <section class="card" id="worldGrow"></section>
+            <section class="card" id="worldGoal"></section>
+          </div>
+        </div>
+      </section>
+
       <section class="view" id="view-learn" data-view="learn" aria-label="Material de estudo">
         <div class="learn" id="learnRoot"></div>
       </section>
 
-      <footer class="footer">CAREER OS · Seu progresso é armazenado localmente no navegador · Build 2026.12</footer>
+      <footer class="footer">CAREER OS · Seu progresso fica neste navegador e, com a conta, na nuvem · Build 2026.12</footer>
     </main>
   </div>
 </div>
@@ -532,6 +559,9 @@
 <script src="assets/js/scene.js" defer></script>
 <script src="assets/js/widgets.js" defer></script>
 <script src="assets/js/flash.js" defer></script>
+<script src="assets/js/world.js" defer></script>
+<script src="assets/js/quest.js" defer></script>
+<script src="assets/js/notes.js" defer></script>
 <script src="assets/js/app.js" defer></script>
 </body>
 </html>

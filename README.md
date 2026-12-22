@@ -51,6 +51,45 @@ dia seguinte e limite de cartas novas por dia por baralho. Atalhos: `Espaço` mo
   entrevista e viagem). A pronúncia usa a voz do navegador; para áudio de pessoas reais, importe um baralho do Anki.
 - Bibliotecas de terceiros em `assets/vendor/` (JSZip, sql.js, fzstd, DOMPurify), carregadas só quando necessárias.
 
+## Conta
+O site tem **uma conta só**, com usuário e senha. O primeiro cadastro vira o dono e o cadastro fecha em seguida.
+A senha é guardada como hash scrypt e a sessão é um cookie `HttpOnly` assinado, válido por 90 dias. Trocar a senha
+encerra as outras sessões. Não há recuperação por e-mail: quem perder a senha precisa apagar `account/owner.json`
+no painel do Blob e se cadastrar de novo com o mesmo código (ver "Ativar a nuvem").
+
+Quem já usava um **código de sincronização** cria a conta naquele aparelho e continua com o mesmo progresso e os mesmos baralhos.
+
+- **Voltar no tempo:** um retrato do progresso por dia, guardado por 30 dias (avatar → Conta e dados).
+- Dois aparelhos ao mesmo tempo: a gravação confere a versão da nuvem e, se houver diferença, une as duas.
+
+## Notas e desenhos
+Aba **Notas** (`Alt + N` cria uma):
+
+- Páginas dentro de páginas, arrastar para reorganizar, favoritas, etiquetas (`#rust`), busca no texto, lixeira e modelos.
+- Digite `/` para inserir títulos, listas, tarefas, código com cores, tabela, destaque, recolhível, fórmula, imagem ou desenho.
+  `$a^2$` vira fórmula. Imagens podem ser coladas ou arrastadas.
+- `[[` liga a outra nota ou a um tópico do roadmap. Cada nota mostra onde é mencionada, e o **grafo** mostra o mapa.
+- **Desenho** com o Excalidraw, dentro da nota ou em página própria.
+- Uma linha `pergunta :: resposta` vira flashcard no baralho **Minhas notas**.
+- **Hoje** abre o diário do dia. Cada lição do roadmap tem um botão **Minhas anotações**.
+- **Histórico de versões** por nota: uma cópia a cada 20 minutos de edição, e também quando dois aparelhos mudam a mesma nota.
+- Importa `.md` do Obsidian e do Notion e exporta tudo em `.zip` (Markdown, desenhos em SVG e imagens).
+
+As notas ficam no IndexedDB e funcionam offline. Na nuvem, o texto de todas vai num pacote só (`api/notes.js`), então cada
+envio custa uma gravação no Blob. Desenhos e imagens são arquivos à parte.
+
+## Meta diária, sequência e ilha
+- **Meta** de 30, 60 ou 120 pontos: 1 ponto por minuto de foco e por flashcard, mais lições, tarefas, notas e desenhos
+  (os dois últimos com limite diário).
+- **Sequência:** faltar um dia gasta um **congelamento** (no máximo 2 guardados). Sem congelamento, ela cai e a vitalidade da ilha
+  diminui. Dá para recuperar em até 2 dias, com 80 cristais ou batendo a meta em dobro. Há um dia de folga semanal opcional
+  e uma aposta de 7 dias.
+- **Ilha 3D:** árvores por Pomodoro, flores por flashcards, foguete pelo roadmap, fogueira pela sequência e construções
+  que aparecem por marcos de estudo. O mascote reage ao dia. Cristais não compram decoração.
+- **Lembrete** às 19h (Brasília) quando a meta ainda não foi batida, por Web Push. No iPhone, só com o app na Tela de Início.
+
+As regras estão em `assets/js/quest.js` e tudo fica em `state.study`.
+
 ## Desempenho no celular
 Em celulares e telas de toque o app entra em **modo leve** automaticamente: o campo de estrelas é desenhado
 uma vez (estático), as barras não usam desfoque de vidro, a aurora e os ícones flutuantes ficam parados e as
@@ -85,8 +124,8 @@ aponta as fases do roadmap para revisar. O histórico fica salvo: refaça ao fim
   O checklist usa chaves estáveis (`id-da-fase:índice`). Um progresso salvo no roadmap antigo
   é guardado em `legacyV1`, em vez de ser atribuído a tópicos que mudaram.
 - Missão diária, Pomodoro, notas, English Lab, conquistas e diário estão incluídos.
-- **Seus dados** (clique no avatar ou busque "backup" na paleta): exportar/importar backup em `.json`
-  e sincronizar entre dispositivos com um código.
+- **Conta e dados** (clique no avatar ou busque "backup" na paleta): entrar, sincronizar, voltar no tempo
+  e exportar/importar backup do progresso em `.json`.
 - **Instalável (PWA)**: no celular ou no Chrome/Edge, "Instalar app" / "Adicionar à tela inicial".
   Depois da primeira visita, roadmap e lições funcionam offline.
 
@@ -111,20 +150,37 @@ assets/img/badges/      ícones 3D das conquistas (mesmo esquema de tamanhos)
 assets/img/app/         ícones do PWA e imagem de pré-visualização (og.jpg)
 manifest.webmanifest    manifesto do PWA
 sw.js                   service worker (cache offline; /api nunca é cacheado)
-api/sync.js             função da Vercel para sincronização (Vercel Blob)
+assets/js/notes.js      aba Notas: páginas, busca, grafo, histórico, importação e exportação
+assets/js/notes-editor.js  editor de texto (TipTap), carregado sob demanda
+assets/js/quest.js      meta diária, sequência, cristais e mascote
+assets/js/world.js      ilha 3D
+assets/css/study.css    estilos de notas, ilha e conta
+api/_lib.js             conta, sessão e acesso ao Vercel Blob
+api/account.js          cadastro, entrada, saída e troca de senha
+api/sync.js             progresso e retratos diários
+api/notes.js            notas, versões, desenhos e imagens
+api/push.js             lembrete diário (cron no vercel.json)
+tools/                  servidor local, testes da API e geração dos pacotes (não vão para o deploy)
 ```
-Não há etapa de build. O Three.js vem do CDN (`three@0.180.0`) e fica em cache pelo service worker após a primeira visita.
+O app não tem etapa de build. Só o editor e o quadro de desenho são pacotes gerados; para atualizá-los:
+`cd tools/bundle && npm install && npm run build`. O Three.js vem do CDN (`three@0.180.0`) e fica em cache pelo service worker após a primeira visita.
+
+### Rodar e testar localmente
+```bash
+npm install
+node tools/dev-server.js 3000    # app + API com a nuvem em memória (some ao fechar)
+node --test tools/test-api.js
+```
 
 ## Deploy na Vercel
 1. Crie um repositório GitHub e envie os arquivos deste projeto.
 2. Na Vercel, escolha **Add New → Project** e importe o repositório.
-3. Não precisa de build command (o `package.json` existe só para a dependência da função `api/sync.js`).
+3. Não precisa de build command (o `package.json` existe só para as dependências das funções em `api/`).
 4. Deixe o Output Directory vazio (ou `.` se o painel pedir).
 5. Clique em Deploy.
 
-### Ativar a sincronização entre dispositivos
-A sincronização usa o **Vercel Blob**. Sem ele, o resto do app funciona normalmente e o modal avisa que a
-sincronização não está configurada.
+### Ativar a nuvem
+A conta e a sincronização usam o **Vercel Blob**. Sem ele, o resto do app funciona normalmente e tudo fica salvo só no navegador.
 
 1. No painel da Vercel, abra o projeto → **Storage → Create → Blob** (store privado) e conecte ao projeto.
    Isso cria a variável `BLOB_STORE_ID`, e a função autentica via OIDC da Vercel. Stores antigos que usam
@@ -132,10 +188,10 @@ sincronização não está configurada.
 2. Se o store for público, defina também `SYNC_BLOB_ACCESS=public`.
 3. Faça um novo deploy.
 
-Como funciona: um dispositivo gera um código (`XXXX-XXXX-XXXX-XXXX`, ~80 bits aleatórios) e os outros o digitam.
-O código vai no header `x-sync-code`, nunca na URL, e o servidor guarda o progresso em `sync/<sha256(código)>.json`.
-Quem tiver o código acessa o progresso, então não o compartilhe. O código fica em `localStorage["careerOS.sync"]`,
-fora dos backups exportados.
+4. Abra o site e **crie a conta logo depois do deploy**: quem se cadastrar primeiro fica com ela.
+
+Os dados ficam sob um código aleatório guardado em `account/owner.json`. Para trocar uma senha perdida, copie o `code` desse arquivo,
+apague-o e cadastre-se num navegador com `localStorage["careerOS.sync"]` igual a `{"code":"<código>"}`.
 
 Alternativa: use Vercel CLI dentro da pasta:
 ```bash

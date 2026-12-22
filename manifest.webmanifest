@@ -18,6 +18,7 @@
   ],
   "shortcuts": [
     { "name": "Missão do dia", "url": "/#/daily", "icons": [{ "src": "/assets/img/app/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Notas", "url": "/#/notes", "icons": [{ "src": "/assets/img/app/icon-192.png", "sizes": "192x192" }] },
     { "name": "Roadmap", "url": "/#/roadmap", "icons": [{ "src": "/assets/img/app/icon-192.png", "sizes": "192x192" }] }
   ]
 }

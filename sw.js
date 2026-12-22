@@ -4,7 +4,7 @@
    - Imagens: cache primeiro.
    - three.js (versão fixa no CDN) e fontes: cache primeiro.
    - /api/* nunca passa pelo cache. Ao mudar a lista abaixo, suba VERSION. */
-const VERSION = 'v2';
+const VERSION = 'v3';
 const CORE = `career-os-core-${VERSION}`;
 const RUNTIME = `career-os-runtime-${VERSION}`;
 const LESSONS = ['dsa', 'rust-traits', 'git', 'linux-dev', 'rust-hw', 'async', 'grpc', 'net', 'docker', 'arch', 'perf', 'front', 'wrap'];
@@ -14,6 +14,7 @@ const PRECACHE = [
   '/assets/css/styles.css',
   '/assets/css/learn.css',
   '/assets/css/flash.css',
+  '/assets/css/study.css',
   '/assets/js/data.js',
   '/assets/js/fx.js',
   '/assets/js/scene.js',
@@ -22,6 +23,12 @@ const PRECACHE = [
   '/assets/vendor/purify.min.js',
   '/assets/flash/core.js',
   '/assets/flash/phrases.js',
+  '/assets/js/world.js',
+  '/assets/js/quest.js',
+  '/assets/js/notes.js',
+  '/assets/js/notes-editor.js',
+  '/assets/vendor/editor/editor.js',
+  '/assets/vendor/editor/katex.css',
   '/assets/js/app.js',
   '/assets/img/app/icon-192.png',
   ...LESSONS.map(id => `/assets/lessons/${id}.js`)
@@ -81,4 +88,22 @@ self.addEventListener('fetch', event => {
         .catch(() => caches.match(req, { ignoreSearch: true }))
     );
   }
+});
+
+/* Lembrete diário (api/push.js) */
+self.addEventListener('push', event => {
+  let d = {};
+  try { d = event.data.json(); } catch (e) { /* sem corpo */ }
+  event.waitUntil(self.registration.showNotification(d.title || 'Career OS', {
+    body: d.body || '', icon: '/assets/img/app/icon-192.png', badge: '/assets/img/app/icon-192.png', tag: 'career-os-dia', data: { url: d.url || '/' }
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const url = new URL(event.notification.data.url, location.origin).href;
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async list => {
+    if (!list.length) return self.clients.openWindow(url);
+    await list[0].focus();
+    return list[0].navigate(url).catch(() => {});
+  }));
 });

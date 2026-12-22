@@ -1,6 +1,7 @@
 /* Baralhos de flashcards na nuvem (Vercel Function + Vercel Blob).
    Permite que um baralho importado do Anki em um dispositivo seja baixado nos outros.
-   Tudo fica em decks/<sha256(código)>/…, com o mesmo código de sincronização do progresso.
+   Tudo fica em decks/<sha256(código)>/…, com o mesmo código de sincronização do progresso
+   (da sessão da conta ou, em aparelhos antigos, do header x-sync-code).
 
    Arquivos de um baralho (cada um com no máximo ~4 MB, limite de corpo das Functions):
      decks/<h>/index.json              lista dos baralhos na nuvem
@@ -13,9 +14,8 @@
    PUT    /api/decks?deck=ID&file=NOME        → grava (corpo binário ou JSON)
    POST   /api/decks?deck=ID&action=commit    → registra o baralho no índice (corpo: resumo)
    DELETE /api/decks?deck=ID                  → remove o baralho da nuvem */
-const crypto = require('crypto');
+const L = require('./_lib');
 
-const CODE_RE = /^[A-HJKMNP-Z2-9]{4}(-[A-HJKMNP-Z2-9]{4}){3}$/;
 const DECK_RE = /^[a-z0-9:-]{1,90}$/;
 const FILE_RE = /^(manifest\.json|c\d{1,4}|m\d{1,5})$/;
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -29,18 +29,14 @@ async function readStream(stream) {
   for await (const c of stream) chunks.push(Buffer.from(c));
   return Buffer.concat(chunks);
 }
-async function rawBody(req) {
-  if (Buffer.isBuffer(req.body)) return req.body;
-  if (typeof req.body === 'string') return Buffer.from(req.body);
-  if (req.body && typeof req.body === 'object') return Buffer.from(JSON.stringify(req.body));
-  return readStream(req);
-}
+const rawBody = L.rawBody;
 
 module.exports = async (req, res) => {
   if (!process.env.BLOB_READ_WRITE_TOKEN && !process.env.BLOB_STORE_ID) return send(res, 503, { error: 'sync-not-configured' });
-  const code = String(req.headers['x-sync-code'] || '').toUpperCase();
-  if (!CODE_RE.test(code)) return send(res, 400, { error: 'invalid-code' });
-  const base = `decks/${crypto.createHash('sha256').update('career-os:' + code).digest('hex')}`;
+  let code;
+  try { code = await L.resolveCode(req); } catch (e) { console.error('decks auth', e && e.message); return send(res, 500, { error: 'storage-error' }); }
+  if (!code) return send(res, 401, { error: 'unauthorized' });
+  const base = `decks/${L.hashOf(code)}`;
   const url = new URL(req.url, 'http://x');
   const deck = url.searchParams.get('deck');
   const file = url.searchParams.get('file');

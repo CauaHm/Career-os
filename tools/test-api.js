@@ -74,6 +74,17 @@ test('anexos: só tipos conhecidos', async () => {
   assert.equal((await call('PUT', '/api/notes?asset=i-teste', Buffer.from('img'), { 'content-type': 'image/webp' })).s, 200);
   const r = await call('GET', '/api/notes?asset=i-teste'); assert.equal(r.type, 'image/webp'); assert.equal(r.t.toString(), 'img');
 });
+test('etag alterado pela CDN não trava as gravações', async () => {
+  const blob = require('@vercel/blob'), get = blob.get;
+  for (const fix of [t => `W/${t}`, t => `${t}-gzip`]) {
+    blob.get = async p => { const r = await get(p); if (r) r.blob.etag = fix(r.blob.etag); return r; };
+    try {
+      const a = await call('GET', '/api/sync');
+      assert.equal((await call('PUT', '/api/sync', { data: { checks: { z: 1 } }, updatedAt: Date.now(), base: a.j.savedAt })).s, 200);
+      assert.equal((await call('POST', '/api/notes', { since: 0, notes: [{ id: 'nota-etag', title: 'x', u: Date.now() }] })).s, 200);
+    } finally { blob.get = get; }
+  }
+});
 test('lembrete: mensagem certa para cada situação', () => {
   const { message } = require('../api/push.js');
   const st = (days, o) => ({ study: { goal: 60, rest: -1, days, ...o } });

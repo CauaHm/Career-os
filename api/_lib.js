@@ -45,13 +45,25 @@ function store(req) {
     try {
       const r = await blob.get(path, { access: ACCESS, useCache: false, ...auth });
       if (!r || !r.stream) return null;
-      return { body: await readStream(r.stream), etag: r.blob && r.blob.etag, type: r.blob && r.blob.contentType };
+      return { body: await readStream(r.stream), etag: r.blob && r.blob.etag && String(r.blob.etag).replace(/^W\//, ''), type: r.blob && r.blob.contentType };
     } catch (e) { if (isNotFound(e)) return null; throw e; }
+  };
+  const put = (path, body, o, etag) => blob.put(path, body, { access: ACCESS, contentType: o.type || 'application/json', addRandomSuffix: false, allowOverwrite: o.create ? false : true, cacheControlMaxAge: 60, ...(etag ? { ifMatch: etag } : {}), ...auth });
+  /* Recusado por etag, mas o arquivo continua com o mesmo etag que lemos: não é conflito, é a CDN
+     devolvendo um etag que o Blob não reconhece. Grava sem a condição, senão nunca mais gravaria. */
+  const write = async (path, body, o = {}) => {
+    try { return await put(path, body, o, o.etag); }
+    catch (e) {
+      if (!o.etag || !isStale(e)) throw e;
+      const now = await read(path);
+      if (!now || now.etag !== o.etag) throw e;
+      return put(path, body, o);
+    }
   };
   return {
     read,
     readJson: async path => { const r = await read(path); return r ? { json: JSON.parse(r.body.toString('utf8')), etag: r.etag } : null; },
-    write: (path, body, o = {}) => blob.put(path, body, { access: ACCESS, contentType: o.type || 'application/json', addRandomSuffix: false, allowOverwrite: o.create ? false : true, cacheControlMaxAge: 60, ...(o.etag ? { ifMatch: o.etag } : {}), ...auth }),
+    write,
     list: prefix => blob.list({ prefix, limit: 1000, ...auth }),
     del: paths => blob.del(paths, auth)
   };
